@@ -1,0 +1,332 @@
+/* Dashboard Layout Grid */
+.dashboard-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Stat Cards Row */
+/* Global stats cards classes are inherited from styles.css */
+
+/* Second Row: Charts & Activity List */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 1200px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.chart-title-group h3 {
+  font-size: 16px;
+  color: var(--text-dark);
+}
+
+.chart-title-group p {
+  font-size: 13px;
+  color: var(--text-dark-muted);
+}
+
+.chart-container {
+  position: relative;
+  height: 250px;
+  width: 100%;
+}
+
+.chart-legend-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.legend-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-dark-secondary);
+}
+
+.legend-color-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-value {
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+/* Recent Activities list */
+.activities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.activity-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.activity-icon.income {
+  background-color: #ecfdf5;
+  color: #10b981;
+}
+
+.activity-icon.invoice {
+  background-color: #eff6ff;
+  color: #3b82f6;
+}
+
+.activity-icon.domain {
+  background-color: #fffbeb;
+  color: #f59e0b;
+}
+
+.activity-details {
+  flex-grow: 1;
+}
+
+.activity-text {
+  font-weight: 500;
+  color: var(--text-dark);
+  margin-bottom: 2px;
+}
+
+.activity-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-dark-muted);
+}
+
+.activity-amount {
+  font-weight: 600;
+  color: var(--text-dark-secondary);
+}
+
+/* Upcoming Reminders list */
+.reminders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reminder-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+  transition: all 0.2s ease;
+}
+
+.reminder-item.reminder-warning {
+  background: #fffbeb;
+  border-color: #fde047;
+}
+
+body.dark-theme .reminder-item.reminder-warning {
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.reminder-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reminder-domain-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dark-secondary);
+}
+
+body.dark-theme .reminder-domain-icon {
+  background: #0f172a;
+}
+
+.reminder-item.reminder-warning .reminder-domain-icon {
+  background: #fef9c3;
+  color: #a16207;
+  border-color: #fef08a;
+}
+
+body.dark-theme .reminder-item.reminder-warning .reminder-domain-icon {
+  background: rgba(251, 191, 36, 0.15);
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+.reminder-details h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.reminder-details p {
+  font-size: 11px;
+  color: var(--text-dark-muted);
+}
+
+.days-tag {
+  font-weight: 600;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.days-tag.red {
+  color: #b91c1c;
+  background-color: #fee2e2;
+}
+
+body.dark-theme .days-tag.red {
+  color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+.days-tag.green {
+  color: #15803d;
+  background-color: #dcfce7;
+}
+
+body.dark-theme .days-tag.green {
+  color: #22c55e;
+  background-color: rgba(34, 197, 94, 0.15);
+}
+
+/* Third Row: Tables list */
+.tables-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 1200px) {
+  .tables-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.table-card-header h3 {
+  font-size: 15px;
+  color: var(--text-dark);
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Top Clients List */
+.top-clients-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.top-client-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.top-client-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.client-rank-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.client-rank-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--primary-glow);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.client-rank-details h4 {
+  font-size: 13px;
+  color: var(--text-dark);
+}
+
+.client-rank-details p {
+  font-size: 11px;
+  color: var(--text-dark-muted);
+}
+
+.client-revenue-value {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-dark-secondary);
+}

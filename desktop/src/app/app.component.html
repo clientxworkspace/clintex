@@ -1,0 +1,329 @@
+<div class="app-container">
+  <!-- Left Sidebar Panel -->
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand" style="justify-content: center; padding-bottom: 20px; padding-top: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
+        <img src="assets/clientxlogo.png" alt="ClientX" style="height: 48px; max-width: 100%; object-fit: contain;">
+      </div>
+
+      <nav class="sidebar-menu">
+        <li class="menu-item" [class.active]="currentTab === 'dashboard'" (click)="switchTab('dashboard')">
+          <div class="menu-link-group">
+            <app-icon name="dashboard" [size]="18"></app-icon>
+            <span>Dashboard</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'dashboard'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+
+        <li class="menu-item" [class.active]="currentTab === 'clients'" (click)="switchTab('clients')">
+          <div class="menu-link-group">
+            <app-icon name="clients" [size]="18"></app-icon>
+            <span>Clients</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'clients'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+
+        <li class="menu-item" [class.active]="currentTab === 'leads'" (click)="switchTab('leads')">
+          <div class="menu-link-group">
+            <app-icon name="user" [size]="18"></app-icon>
+            <span>Leads</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'leads'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+
+        <li class="menu-item" [class.active]="currentTab === 'domains'" (click)="switchTab('domains')">
+          <div class="menu-link-group">
+            <app-icon name="domains" [size]="18"></app-icon>
+            <span>Domains</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'domains'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+
+        <li class="menu-item" [class.active]="currentTab === 'income'" (click)="switchTab('income')">
+          <div class="menu-link-group">
+            <app-icon name="income" [size]="18"></app-icon>
+            <span>Income</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'income'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+
+        <li class="menu-item" [class.active]="currentTab === 'invoices'" (click)="switchTab('invoices')">
+          <div class="menu-link-group">
+            <app-icon name="invoices" [size]="18"></app-icon>
+            <span>Invoices</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'invoices'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+
+        <li class="menu-item" [class.active]="currentTab === 'settings'" (click)="switchTab('settings')">
+          <div class="menu-link-group">
+            <app-icon name="settings" [size]="18"></app-icon>
+            <span>Settings</span>
+          </div>
+          <app-icon *ngIf="currentTab === 'settings'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
+        </li>
+      </nav>
+    </div>
+
+    <div>
+      <!-- Quick Add Section -->
+      <div class="quick-add-container">
+        <button class="quick-add-btn" (click)="toggleQuickAddMenu()">
+          <span style="display: flex; align-items: center; gap: 8px;">
+            <app-icon name="plus" [size]="14"></app-icon>
+            Quick Add
+          </span>
+          <app-icon name="chevron-right" [size]="10" style="transform: rotate(90deg);"></app-icon>
+        </button>
+        
+        <div class="quick-add-dropdown" *ngIf="showQuickAddMenu">
+          <div class="quick-add-item" (click)="triggerQuickAdd('lead')">
+            <app-icon name="user" [size]="14"></app-icon>
+            <span>New Lead</span>
+          </div>
+          <div class="quick-add-item" (click)="triggerQuickAdd('client')">
+            <app-icon name="clients" [size]="14"></app-icon>
+            <span>New Client</span>
+          </div>
+          <div class="quick-add-item" (click)="triggerQuickAdd('domain')">
+            <app-icon name="domains" [size]="14"></app-icon>
+            <span>New Domain</span>
+          </div>
+          <div class="quick-add-item" (click)="triggerQuickAdd('income')">
+            <app-icon name="income" [size]="14"></app-icon>
+            <span>Record Income</span>
+          </div>
+          <div class="quick-add-item" (click)="triggerQuickAdd('invoice')">
+            <app-icon name="invoices" [size]="14"></app-icon>
+            <span>Create Invoice</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Bottom Card -->
+      <div class="sidebar-profile" (click)="switchTab('settings')">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="profile-avatar">CX</div>
+          <div class="profile-info">
+            <div class="profile-name">{{ cloudStatus.userEmail || 'Local Admin' }}</div>
+            <div class="profile-role">{{ cloudStatus.isAuthenticated ? 'Cloud Connected' : 'Offline Mode' }}</div>
+          </div>
+        </div>
+        <app-icon name="chevron-right" [size]="12" style="transform: rotate(90deg);" color="rgba(255,255,255,0.4)"></app-icon>
+      </div>
+
+      <!-- Work Mode Theme Toggle -->
+      <div class="work-mode-container">
+        <span class="work-mode-label">Work Mode</span>
+        <div class="theme-switch" (click)="toggleTheme()">
+          <div class="theme-switch-handle" [class.dark]="isDarkMode">
+            <app-icon *ngIf="!isDarkMode" name="sun" [size]="10" color="#2563eb"></app-icon>
+            <app-icon *ngIf="isDarkMode" name="moon" [size]="10" color="#0284c7"></app-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Main Panel -->
+  <main class="main-panel">
+    <!-- Page Content Area -->
+    <div class="page-container">
+      <!-- Section Header Card (now visible on all tabs) -->
+      <div class="page-header-card">
+        <div class="page-title-group" [ngSwitch]="currentTab">
+          <div *ngSwitchCase="'dashboard'">
+            <h1>Dashboard</h1>
+            <p>Overview of your business</p>
+          </div>
+          <div *ngSwitchCase="'clients'">
+            <h1>Clients</h1>
+            <p>Manage and view your customer directory</p>
+          </div>
+          <div *ngSwitchCase="'leads'">
+            <h1>Leads</h1>
+            <p>Manage and track your potential clients</p>
+          </div>
+          <div *ngSwitchCase="'domains'">
+            <h1>Domains</h1>
+            <p>Track domain renewal expirations and billing details</p>
+          </div>
+          <div *ngSwitchCase="'income'">
+            <h1>Income Register</h1>
+            <p>Log payments received from domain renewals and contracts</p>
+          </div>
+          <div *ngSwitchCase="'invoices'">
+            <h1>Invoices</h1>
+            <p>Generate professional PDF invoices and view history</p>
+          </div>
+          <div *ngSwitchCase="'settings'">
+            <h1>Settings & Cloud Backup</h1>
+            <p>Manage SQLite storage, MongoDB Atlas sync, and local backups</p>
+          </div>
+        </div>
+
+        <!-- Global Search Bar + Cloud Search -->
+        <div class="header-search-group">
+          <div class="header-search">
+            <span class="search-icon">
+              <app-icon name="search" [size]="18"></app-icon>
+            </span>
+            <input 
+              #searchInput
+              type="text" 
+              placeholder="Search local clients, domains, invoices..." 
+              [(ngModel)]="globalSearchQuery"
+              (input)="onGlobalSearchChange()">
+            <span class="shortcut-badge">Ctrl + K</span>
+          </div>
+
+          <button class="cloud-action-btn" (click)="openCloudSearch()" title="Search records stored in MongoDB Atlas">
+            <app-icon name="cloud" [size]="15"></app-icon>
+            <span>Search Cloud</span>
+          </button>
+
+          <button
+            class="cloud-action-btn primary"
+            (click)="triggerManualSync()"
+            [disabled]="cloudStatus.state === 'syncing'"
+            [title]="cloudStatus.message">
+            <app-icon [name]="cloudStatus.state === 'syncing' ? 'refresh' : 'upload'" [size]="15"></app-icon>
+            <span>{{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Upload to Cloud' }}</span>
+            <span class="pending-badge" *ngIf="cloudStatus.pendingCount > 0">{{ cloudStatus.pendingCount }}</span>
+          </button>
+        </div>
+
+        <div class="header-date-picker">
+          <app-icon name="calendar" [size]="16"></app-icon>
+          <span>{{ todayDate | date:'mediumDate' }}</span>
+        </div>
+      </div>
+
+      <!-- Component Switch Area -->
+      <div [ngSwitch]="currentTab">
+        <app-dashboard *ngSwitchCase="'dashboard'" (navigate)="switchTab($event)" (quickAdd)="triggerQuickAdd($event)"></app-dashboard>
+        <app-clients *ngSwitchCase="'clients'" [searchQuery]="globalSearchQuery" (navigate)="switchTab($event)"></app-clients>
+        <app-leads *ngSwitchCase="'leads'" [searchQuery]="globalSearchQuery"></app-leads>
+        <app-domains *ngSwitchCase="'domains'" [searchQuery]="globalSearchQuery"></app-domains>
+        <app-income *ngSwitchCase="'income'" [searchQuery]="globalSearchQuery"></app-income>
+        <app-invoices *ngSwitchCase="'invoices'" [searchQuery]="globalSearchQuery"></app-invoices>
+        <app-settings *ngSwitchCase="'settings'"></app-settings>
+      </div>
+    </div>
+
+    <!-- Bottom Footer Status Bar -->
+    <footer class="footer-bar">
+      <span>© CLIENTX v1.0.0 — Offline-First SQLite</span>
+      <span class="footer-sync-status">
+        <span class="sync-dot" [ngClass]="cloudStatus.state"></span>
+        <span>{{ cloudStatus.message }}</span>
+        <span *ngIf="cloudStatus.lastSyncAt" style="opacity: 0.75;">
+          • Last sync: {{ cloudStatus.lastSyncAt | date:'short' }}
+        </span>
+      </span>
+    </footer>
+  </main>
+</div>
+
+<!-- Cloud Search Modal -->
+<div class="modal-backdrop" *ngIf="showCloudSearchModal" (click)="closeCloudSearch()">
+  <div class="modal-content cloud-search-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 style="display: flex; align-items: center; gap: 8px;">
+        <app-icon name="cloud" [size]="18" color="var(--primary)"></app-icon>
+        Search Cloud Records (MongoDB Atlas)
+      </h3>
+      <button class="close-btn" (click)="closeCloudSearch()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="cloud-search-body">
+      <form class="cloud-search-form" (ngSubmit)="executeCloudSearch()">
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search by client name, business, domain, invoice #, or email..."
+          [(ngModel)]="cloudSearchQuery"
+          name="cloudQuery">
+        <button type="submit" class="btn btn-primary" [disabled]="cloudSearchLoading">
+          <app-icon name="search" [size]="14" color="white"></app-icon>
+          {{ cloudSearchLoading ? 'Searching...' : 'Search Atlas' }}
+        </button>
+      </form>
+
+      <div class="cloud-alert error" *ngIf="cloudSearchError">
+        {{ cloudSearchError }}
+      </div>
+
+      <div class="cloud-results" *ngIf="cloudSearchResults && !cloudSearchLoading">
+        <div class="cloud-section" *ngIf="cloudSearchResults.clients.length > 0">
+          <h4>Clients ({{ cloudSearchResults.clients.length }})</h4>
+          <div class="cloud-result-item" *ngFor="let c of cloudSearchResults.clients">
+            <div>
+              <strong>{{ c.name }}</strong>
+              <span class="muted" *ngIf="c.business_name"> • {{ c.business_name }}</span>
+            </div>
+            <div class="muted">{{ c.email }} {{ c.phone ? '• ' + c.phone : '' }}</div>
+          </div>
+        </div>
+
+        <div class="cloud-section" *ngIf="cloudSearchResults.domains.length > 0">
+          <h4>Domains ({{ cloudSearchResults.domains.length }})</h4>
+          <div class="cloud-result-item" *ngFor="let d of cloudSearchResults.domains">
+            <div>
+              <strong>{{ d.domain_name }}</strong>
+              <span class="muted"> • {{ d.client_name }}</span>
+            </div>
+            <div class="muted">Expires: {{ d.expiry_date || 'N/A' }} • {{ d.status }}</div>
+          </div>
+        </div>
+
+        <div class="cloud-section" *ngIf="cloudSearchResults.invoices.length > 0">
+          <h4>Invoices ({{ cloudSearchResults.invoices.length }})</h4>
+          <div class="cloud-result-item" *ngFor="let inv of cloudSearchResults.invoices">
+            <div>
+              <strong>{{ inv.invoice_number }}</strong>
+              <span class="muted"> • {{ inv.client_name }}</span>
+            </div>
+            <div class="muted">Total: ₹{{ inv.total }} • {{ inv.status }}</div>
+          </div>
+        </div>
+
+        <div class="cloud-section" *ngIf="cloudSearchResults.income.length > 0">
+          <h4>Income ({{ cloudSearchResults.income.length }})</h4>
+          <div class="cloud-result-item" *ngFor="let inc of cloudSearchResults.income">
+            <div>
+              <strong>₹{{ inc.amount }}</strong>
+              <span class="muted"> • {{ inc.client_name }} ({{ inc.payment_method }})</span>
+            </div>
+            <div class="muted">{{ inc.payment_date }} • {{ inc.description }}</div>
+          </div>
+        </div>
+
+        <div class="cloud-section" *ngIf="cloudSearchResults.leads.length > 0">
+          <h4>Leads ({{ cloudSearchResults.leads.length }})</h4>
+          <div class="cloud-result-item" *ngFor="let l of cloudSearchResults.leads">
+            <div>
+              <strong>{{ l.client_name }}</strong>
+              <span class="muted"> • {{ l.source }}</span>
+            </div>
+            <div class="muted">{{ l.status }} ({{ l.priority }})</div>
+          </div>
+        </div>
+
+        <div
+          class="cloud-empty"
+          *ngIf="
+            cloudSearchResults.clients.length === 0 &&
+            cloudSearchResults.domains.length === 0 &&
+            cloudSearchResults.invoices.length === 0 &&
+            cloudSearchResults.income.length === 0 &&
+            cloudSearchResults.leads.length === 0
+          ">
+          No cloud records matched "{{ cloudSearchResults.query }}".
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

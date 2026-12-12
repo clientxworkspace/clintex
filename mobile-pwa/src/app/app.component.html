@@ -1,0 +1,302 @@
+<!-- LOGIN VIEW -->
+<div class="login-screen" *ngIf="!isAuthenticated">
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="assets/clientxlogo.png" alt="ClientX" class="login-logo">
+      <span class="readonly-pill">READ-ONLY MOBILE ACCESS</span>
+    </div>
+
+    <h1>Sign In</h1>
+    <p class="subtitle">View your synchronized clients, domain renewals, and payment records anywhere.</p>
+
+    <form (ngSubmit)="signIn()" class="login-form">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="loginEmail" name="email" placeholder="clientx.workspace@gmail.com" required>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <input type="password" [(ngModel)]="loginPassword" name="password" placeholder="Enter password" required>
+      </div>
+
+      <button type="button" class="link-btn" (click)="showServerConfig = !showServerConfig">
+        {{ showServerConfig ? 'Hide API Server URL' : 'Configure API Server URL' }}
+      </button>
+
+      <div class="field" *ngIf="showServerConfig">
+        <label>Backend API URL</label>
+        <input type="url" [(ngModel)]="apiUrlInput" name="apiUrl" placeholder="https://your-backend.vercel.app">
+      </div>
+
+      <div class="error-banner" *ngIf="errorMsg">{{ errorMsg }}</div>
+
+      <button type="submit" class="primary-btn" [disabled]="loginBusy">
+        {{ loginBusy ? 'Signing In...' : 'Sign In (Read-Only)' }}
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- AUTHENTICATED MOBILE SHELL -->
+<div class="pwa-shell" *ngIf="isAuthenticated">
+  <header class="pwa-header">
+    <div class="header-left">
+      <span class="brand-title">ClientX</span>
+      <span class="readonly-pill">READ-ONLY</span>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" (click)="loadAllData()" [disabled]="loading" title="Refresh">
+        {{ loading ? '...' : 'Refresh' }}
+      </button>
+      <button class="icon-btn danger" (click)="signOut()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="pwa-content">
+    <div class="error-banner" *ngIf="errorMsg" style="margin-bottom: 12px;">{{ errorMsg }}</div>
+
+    <!-- OVERVIEW TAB -->
+    <section *ngIf="activeTab === 'overview'" class="section-stack">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Clients</span>
+          <strong class="kpi-value">{{ stats.totalClients || 0 }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Domains</span>
+          <strong class="kpi-value">{{ stats.activeDomains || 0 }}</strong>
+        </div>
+        <div class="kpi-card warn">
+          <span class="kpi-label">Expiring (30d)</span>
+          <strong class="kpi-value">{{ stats.expiringSoonCount || 0 }}</strong>
+        </div>
+        <div class="kpi-card success">
+          <span class="kpi-label">Total Income</span>
+          <strong class="kpi-value">₹{{ (stats.totalIncome || 0) | number }}</strong>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Upcoming Domain Renewals</h2>
+          <span class="badge">{{ upcomingRenewals.length }}</span>
+        </div>
+        <div class="empty-note" *ngIf="upcomingRenewals.length === 0">No domains expiring within 30 days.</div>
+        <div class="list-row" *ngFor="let d of upcomingRenewals">
+          <div>
+            <strong>{{ d.domain_name }}</strong>
+            <div class="sub">{{ d.client_name }} • {{ d.expiry_date }}</div>
+          </div>
+          <div class="right-col">
+            <span class="pill warn">{{ d.days_remaining }}d left</span>
+            <div class="sub">₹{{ d.total_amount | number }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Recent Payments</h2>
+          <span class="badge">Month: ₹{{ (stats.monthlyIncome || 0) | number }}</span>
+        </div>
+        <div class="empty-note" *ngIf="recentIncome.length === 0">No payment records synced yet.</div>
+        <div class="list-row" *ngFor="let p of recentIncome">
+          <div>
+            <strong>{{ p.client_name }}</strong>
+            <div class="sub">{{ p.payment_date }} • {{ p.payment_method }}</div>
+          </div>
+          <strong class="amount-text">+₹{{ p.amount | number }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS TAB -->
+    <section *ngIf="activeTab === 'clients'" class="section-stack">
+      <input
+        type="search"
+        class="search-input"
+        [(ngModel)]="clientSearch"
+        placeholder="Search clients by name, business, phone, email...">
+
+      <div class="empty-note" *ngIf="filteredClients.length === 0">No matching clients found.</div>
+
+      <div class="record-card clickable" *ngFor="let c of filteredClients" (click)="openClientDetail(c)">
+        <div class="record-top">
+          <div>
+            <strong>{{ c.name }}</strong>
+            <div class="sub" *ngIf="c.business_name">{{ c.business_name }}</div>
+          </div>
+          <span class="pill">{{ c.domainCount || 0 }} domains</span>
+        </div>
+        <div class="meta-line">
+          <span *ngIf="c.phone">{{ c.phone }}</span>
+          <span *ngIf="c.email">{{ c.email }}</span>
+        </div>
+        <div class="record-footer">
+          <span class="sub">Paid: ₹{{ (c.totalPaid || 0) | number }}</span>
+          <span class="view-link">View details →</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOMAINS TAB -->
+    <section *ngIf="activeTab === 'domains'" class="section-stack">
+      <div class="filter-pills">
+        <button [class.active]="domainFilter === 'all'" (click)="domainFilter = 'all'">All</button>
+        <button [class.active]="domainFilter === 'expiring'" (click)="domainFilter = 'expiring'">Expiring</button>
+        <button [class.active]="domainFilter === 'expired'" (click)="domainFilter = 'expired'">Expired</button>
+        <button [class.active]="domainFilter === 'active'" (click)="domainFilter = 'active'">Active</button>
+      </div>
+
+      <div class="empty-note" *ngIf="filteredDomains.length === 0">No domains in this category.</div>
+
+      <div class="record-card" *ngFor="let d of filteredDomains">
+        <div class="record-top">
+          <div>
+            <strong>{{ d.domain_name }}</strong>
+            <div class="sub">{{ d.client_name }}</div>
+          </div>
+          <span
+            class="pill"
+            [class.danger]="d.days_remaining < 0 || d.status === 'Expired'"
+            [class.warn]="d.days_remaining >= 0 && d.days_remaining <= 30">
+            {{ d.days_remaining < 0 ? 'Expired' : d.days_remaining + 'd left' }}
+          </span>
+        </div>
+        <div class="meta-line">
+          <span>Reg: {{ d.registration_date || 'N/A' }}</span>
+          <span>Exp: {{ d.expiry_date || 'N/A' }}</span>
+          <span>₹{{ d.total_amount | number }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- INCOME TAB -->
+    <section *ngIf="activeTab === 'income'" class="section-stack">
+      <div class="summary-banner">
+        <span>Total Recorded Income</span>
+        <strong>₹{{ totalIncome | number }}</strong>
+      </div>
+
+      <div class="filter-pills">
+        <button [class.active]="incomeMethodFilter === 'All'" (click)="incomeMethodFilter = 'All'">All</button>
+        <button [class.active]="incomeMethodFilter === 'UPI'" (click)="incomeMethodFilter = 'UPI'">UPI</button>
+        <button [class.active]="incomeMethodFilter === 'Bank Transfer'" (click)="incomeMethodFilter = 'Bank Transfer'">Bank</button>
+        <button [class.active]="incomeMethodFilter === 'Cash'" (click)="incomeMethodFilter = 'Cash'">Cash</button>
+      </div>
+
+      <div class="empty-note" *ngIf="filteredIncome.length === 0">No payment records found.</div>
+
+      <div class="record-card" *ngFor="let inc of filteredIncome">
+        <div class="record-top">
+          <div>
+            <strong>{{ inc.client_name }}</strong>
+            <div class="sub">{{ inc.payment_date }} • {{ inc.payment_method }}</div>
+          </div>
+          <strong class="amount-text">₹{{ inc.amount | number }}</strong>
+        </div>
+        <div class="sub" *ngIf="inc.description" style="margin-top: 6px;">{{ inc.description }}</div>
+      </div>
+    </section>
+
+    <!-- INVOICES & LEADS TAB -->
+    <section *ngIf="activeTab === 'invoices'" class="section-stack">
+      <div class="filter-pills">
+        <button [class.active]="moreView === 'invoices'" (click)="moreView = 'invoices'">Invoices ({{ invoices.length }})</button>
+        <button [class.active]="moreView === 'leads'" (click)="moreView = 'leads'">Leads ({{ leads.length }})</button>
+      </div>
+
+      <ng-container *ngIf="moreView === 'invoices'">
+        <div class="empty-note" *ngIf="invoices.length === 0">No invoices synced.</div>
+        <div class="record-card" *ngFor="let inv of invoices">
+          <div class="record-top">
+            <div>
+              <strong>{{ inv.invoice_number }}</strong>
+              <div class="sub">{{ inv.client_name }}</div>
+            </div>
+            <span class="pill" [class.success]="inv.status === 'Paid'" [class.warn]="inv.status === 'Pending'">
+              {{ inv.status }}
+            </span>
+          </div>
+          <div class="meta-line">
+            <span>Issued: {{ inv.issue_date }}</span>
+            <span>Due: {{ inv.due_date || 'N/A' }}</span>
+            <strong>₹{{ inv.total | number }}</strong>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="moreView === 'leads'">
+        <div class="empty-note" *ngIf="leads.length === 0">No leads synced.</div>
+        <div class="record-card" *ngFor="let l of leads">
+          <div class="record-top">
+            <div>
+              <strong>{{ l.name }}</strong>
+              <div class="sub">{{ l.business_name || l.source }}</div>
+            </div>
+            <span class="pill">{{ l.status }}</span>
+          </div>
+          <div class="meta-line">
+            <span>Priority: {{ l.priority }}</span>
+            <span>Follow-up: {{ l.next_follow_up || 'None' }}</span>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+  </main>
+
+  <!-- BOTTOM MOBILE NAVIGATION -->
+  <nav class="bottom-nav">
+    <button [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">Overview</button>
+    <button [class.active]="activeTab === 'clients'" (click)="switchTab('clients')">Clients</button>
+    <button [class.active]="activeTab === 'domains'" (click)="switchTab('domains')">Domains</button>
+    <button [class.active]="activeTab === 'income'" (click)="switchTab('income')">Income</button>
+    <button [class.active]="activeTab === 'invoices'" (click)="switchTab('invoices')">Invoices</button>
+  </nav>
+</div>
+
+<!-- READ-ONLY CLIENT DETAIL MODAL -->
+<div class="detail-backdrop" *ngIf="selectedClientDetail" (click)="closeClientDetail()">
+  <div class="detail-sheet" (click)="$event.stopPropagation()">
+    <div class="detail-header">
+      <div>
+        <h2>{{ selectedClientDetail.client.name }}</h2>
+        <div class="sub">{{ selectedClientDetail.client.business_name }}</div>
+      </div>
+      <button class="icon-btn" (click)="closeClientDetail()">Close</button>
+    </div>
+
+    <div class="detail-body">
+      <div class="info-box">
+        <div><strong>Phone:</strong> {{ selectedClientDetail.client.phone || 'N/A' }}</div>
+        <div><strong>Email:</strong> {{ selectedClientDetail.client.email || 'N/A' }}</div>
+        <div><strong>Notes:</strong> {{ selectedClientDetail.client.notes || 'None' }}</div>
+      </div>
+
+      <div class="sub-section" *ngIf="selectedClientDetail.domains.length > 0">
+        <h3>Domains ({{ selectedClientDetail.domains.length }})</h3>
+        <div class="mini-row" *ngFor="let d of selectedClientDetail.domains">
+          <span>{{ d.domain_name }}</span>
+          <span>Exp: {{ d.expiry_date }} ({{ d.status }})</span>
+        </div>
+      </div>
+
+      <div class="sub-section" *ngIf="selectedClientDetail.income.length > 0">
+        <h3>Payments ({{ selectedClientDetail.income.length }})</h3>
+        <div class="mini-row" *ngFor="let p of selectedClientDetail.income">
+          <span>{{ p.payment_date }} ({{ p.payment_method }})</span>
+          <strong>₹{{ p.amount | number }}</strong>
+        </div>
+      </div>
+
+      <div class="sub-section" *ngIf="selectedClientDetail.invoices.length > 0">
+        <h3>Invoices ({{ selectedClientDetail.invoices.length }})</h3>
+        <div class="mini-row" *ngFor="let inv of selectedClientDetail.invoices">
+          <span>{{ inv.invoice_number }} ({{ inv.status }})</span>
+          <strong>₹{{ inv.total | number }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

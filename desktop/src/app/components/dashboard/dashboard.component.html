@@ -1,0 +1,160 @@
+<div class="dashboard-content">
+  <!-- Stat Cards Row -->
+  <div class="stats-grid">
+    <!-- Stat 1: Total Clients -->
+    <div class="card-dark" (click)="onNavigate('clients')" style="cursor: pointer;">
+      <div class="stat-header">
+        <div class="stat-icon-wrapper">
+          <app-icon name="clients" [size]="20" color="#60a5fa"></app-icon>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Total Clients</p>
+        <h2 class="stat-value">{{ totalClients }}</h2>
+      </div>
+      <!-- SVG Sparkline decoration -->
+      <svg class="sparkline-svg" viewBox="0 0 100 30">
+        <path d="M0,25 Q15,10 30,20 T60,5 T90,15 L100,10"></path>
+      </svg>
+    </div>
+
+    <!-- Stat 2: Active Domains -->
+    <div class="card-dark" (click)="onNavigate('domains')" style="cursor: pointer;">
+      <div class="stat-header">
+        <div class="stat-icon-wrapper">
+          <app-icon name="domains" [size]="20" color="#34d399"></app-icon>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Active Domains</p>
+        <h2 class="stat-value">{{ activeDomainsCount }}</h2>
+      </div>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #34d399;">
+        <path d="M0,20 Q20,28 40,10 T80,18 T100,5"></path>
+      </svg>
+    </div>
+
+    <!-- Stat 3: Expiring Soon -->
+    <div class="card-dark" (click)="onNavigate('domains')" style="cursor: pointer;">
+      <div class="stat-header">
+        <div class="stat-icon-wrapper">
+          <app-icon name="reminders" [size]="20" color="#fbbf24"></app-icon>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Expiring Soon</p>
+        <h2 class="stat-value">{{ expiringSoonCount }}</h2>
+      </div>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #fbbf24;">
+        <path d="M0,15 L20,15 L40,25 L60,10 L80,20 L100,5"></path>
+      </svg>
+    </div>
+
+    <!-- Stat 4: Monthly Revenue -->
+    <div class="card-dark" (click)="onNavigate('income')" style="cursor: pointer;">
+      <div class="stat-header">
+        <div class="stat-icon-wrapper">
+          <app-icon name="income" [size]="20" color="#60a5fa"></app-icon>
+        </div>
+      </div>
+      <div>
+        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Monthly Revenue</p>
+        <h2 class="stat-value">{{ formatINR(monthlyRevenue) }}</h2>
+      </div>
+      <svg class="sparkline-svg" viewBox="0 0 100 30">
+        <path d="M0,22 Q25,8 50,18 T100,5"></path>
+      </svg>
+    </div>
+
+    <!-- Stat 5: Pending Renewals -->
+    <div class="card-dark" (click)="onNavigate('domains')" style="cursor: pointer;">
+      <div class="stat-header">
+        <div class="stat-icon-wrapper">
+          <app-icon name="expenses" [size]="20" color="#f87171"></app-icon>
+        </div>
+        <span class="stat-change down" style="color: #f87171; font-size: 11px; font-weight: 600;">
+          <span>{{ pendingRenewalsCount }} pending</span>
+        </span>
+      </div>
+      <div>
+        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Pending Renewals</p>
+        <h2 class="stat-value">{{ formatINR(pendingRenewalsAmount) }}</h2>
+      </div>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #f87171;">
+        <path d="M0,5 Q30,22 60,15 T100,25"></path>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Second Row: Charts & Activity / Reminders -->
+  <!-- Second Row: Charts & Lists -->
+  <div class="charts-grid">
+    <!-- Chart: Revenue Overview -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <h3>Revenue Overview</h3>
+          <p>Monthly trends of cash inflow and upcoming domain costs</p>
+        </div>
+        <span style="font-size: 12px; color: var(--text-dark-secondary); font-weight: 600; border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; background: #f8fafc;">
+          Last 6 Months
+        </span>
+      </div>
+      <div class="chart-container">
+        <canvas #revenueChart></canvas>
+      </div>
+    </div>
+
+    <!-- Table: Top Clients -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="table-card-header" style="margin-bottom: 12px;">
+        <h3>Top Clients</h3>
+        <button class="link-btn" (click)="onNavigate('clients')">View All</button>
+      </div>
+      <div class="top-clients-list" style="flex-grow: 1;">
+        <div *ngIf="topClients.length === 0" style="color: var(--text-dark-muted); font-size: 13px; text-align: center; margin-top: 30px;">
+          No payments recorded yet.
+        </div>
+        <div class="top-client-item" *ngFor="let tc of topClients; let idx = index">
+          <div class="client-rank-group">
+            <div class="client-rank-badge">{{ idx + 1 }}</div>
+            <div class="client-rank-details">
+              <h4>{{ tc.name }}</h4>
+              <p>{{ tc.business }}</p>
+            </div>
+          </div>
+          <span class="client-revenue-value">{{ formatINR(tc.totalPaid) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- List: Upcoming Reminders (Leads Follow-Up) -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="chart-header" style="margin-bottom: 12px;">
+        <div class="chart-title-group">
+          <h3>Upcoming Follow-Ups</h3>
+        </div>
+        <button class="link-btn" (click)="onNavigate('leads')">View All</button>
+      </div>
+      <div class="reminders-list" style="flex-grow: 1; overflow-y: auto; max-height: 250px;">
+        <div *ngIf="upcomingReminders.length === 0" style="color: var(--text-dark-muted); font-size: 13px; text-align: center; margin-top: 40px;">
+          No upcoming follow-ups.
+        </div>
+        <div class="reminder-item" *ngFor="let rem of upcomingReminders" [ngClass]="{'reminder-warning': rem.days_left <= 3}">
+          <div class="reminder-info">
+            <div class="reminder-domain-icon">
+              <app-icon name="calendar" [size]="14"></app-icon>
+            </div>
+            <div class="reminder-details">
+              <h4 style="font-size: 12.5px; font-weight: 600; color: var(--text-dark);">{{ rem.client_name }}</h4>
+              <p style="font-size: 10.5px; color: var(--text-dark-muted); margin-top: 2px;">{{ rem.formatted_date }}</p>
+            </div>
+          </div>
+          <div class="days-tag" [ngClass]="{'red': rem.days_left <= 3, 'green': rem.days_left > 3}">
+            {{ rem.days_left < 0 ? 'Overdue' : (rem.days_left === 0 ? 'Today' : (rem.days_left === 1 ? '1d left' : rem.days_left + 'd left')) }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

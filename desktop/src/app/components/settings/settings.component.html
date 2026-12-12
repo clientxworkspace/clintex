@@ -1,0 +1,185 @@
+<div class="settings-container">
+  <div class="settings-grid">
+    <!-- Card 1: Cloud Sync & MongoDB Atlas -->
+    <div class="card settings-card">
+      <h3>
+        <app-icon name="cloud" [size]="18" color="var(--primary)"></app-icon>
+        Cloud Backup & Auto-Sync
+      </h3>
+      <p>
+        Automatically synchronize your offline SQLite records to MongoDB Atlas via the secure ClientX API whenever internet connectivity is available.
+      </p>
+
+      <div class="db-info-row">
+        <span class="db-info-label">Sync Status:</span>
+        <span class="status-indicator" [ngClass]="cloudStatus.state === 'synced' ? 'connected' : cloudStatus.state === 'error' ? 'disconnected' : 'testing'">
+          <span class="status-dot"></span>
+          {{ cloudStatus.state | uppercase }}
+        </span>
+      </div>
+
+      <div class="db-info-row">
+        <span class="db-info-label">Last Successful Sync:</span>
+        <span class="db-info-value" style="font-family: inherit;">
+          {{ cloudStatus.lastSyncAt ? (cloudStatus.lastSyncAt | date:'medium') : 'Never' }}
+        </span>
+      </div>
+
+      <div class="db-info-row">
+        <span class="db-info-label">Pending Local Changes:</span>
+        <span class="db-info-value">{{ cloudStatus.pendingCount }}</span>
+      </div>
+
+      <div class="form-group-stack">
+        <label class="field-label">Backend API URL (Local or Vercel)</label>
+        <div class="inline-field">
+          <input type="text" class="form-control" [(ngModel)]="apiUrlInput" placeholder="https://your-api.vercel.app">
+          <button class="btn btn-secondary" (click)="saveApiUrl()">Save URL</button>
+        </div>
+      </div>
+
+      <div *ngIf="!cloudStatus.isAuthenticated" class="form-group-stack" style="margin-top: 12px;">
+        <label class="field-label">Sign In to Cloud Sync</label>
+        <input type="email" class="form-control" [(ngModel)]="loginEmail" placeholder="clientx.workspace@gmail.com">
+        <input type="password" class="form-control" [(ngModel)]="loginPassword" placeholder="Password">
+        <button class="btn btn-primary" (click)="signInToCloud()" [disabled]="cloudAuthLoading">
+          <app-icon name="lock" [size]="14" color="white"></app-icon>
+          {{ cloudAuthLoading ? 'Signing in...' : 'Connect Cloud Account' }}
+        </button>
+      </div>
+
+      <div *ngIf="cloudStatus.isAuthenticated" class="connected-cloud-box">
+        <div class="db-info-row" style="margin-bottom: 10px;">
+          <span class="db-info-label">Signed in as:</span>
+          <span class="db-info-value">{{ cloudStatus.userEmail }}</span>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" [(ngModel)]="autoSyncEnabled" (change)="onAutoSyncToggle()">
+          <span>Enable automatic background sync when online</span>
+        </label>
+
+        <div class="actions-group" style="margin-top: 10px;">
+          <button class="btn btn-primary" (click)="manualSync(false)" [disabled]="cloudStatus.state === 'syncing'" style="flex: 1;">
+            <app-icon name="upload" [size]="14" color="white"></app-icon>
+            {{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Upload to Cloud' }}
+          </button>
+          <button class="btn btn-secondary" (click)="manualSync(true)" [disabled]="cloudStatus.state === 'syncing'">
+            Full Re-Sync
+          </button>
+          <button class="btn btn-secondary" (click)="signOutCloud()">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="feedback-msg success" *ngIf="cloudFeedback">{{ cloudFeedback }}</div>
+      <div class="feedback-msg error" *ngIf="cloudError">{{ cloudError }}</div>
+    </div>
+
+    <!-- Card 2: Export & Import Local Backups -->
+    <div class="card settings-card">
+      <h3>
+        <app-icon name="download" [size]="18" color="var(--primary)"></app-icon>
+        Backup Export & Restore
+      </h3>
+      <p>
+        Download a complete local backup in JSON or CSV format, or restore a previous backup into SQLite without creating duplicate records.
+      </p>
+
+      <div class="form-group-stack">
+        <label class="field-label">Optional Encryption Password (AES-256 for .cxbackup)</label>
+        <input
+          type="password"
+          class="form-control"
+          [(ngModel)]="backupEncryptionPassword"
+          placeholder="Leave blank for plain JSON export">
+      </div>
+
+      <div class="actions-group" style="margin-top: 12px;">
+        <button class="btn btn-primary" (click)="exportJsonBackup()" [disabled]="backupBusy" style="flex: 1;">
+          <app-icon name="download" [size]="14" color="white"></app-icon>
+          {{ backupEncryptionPassword.trim() ? 'Export Encrypted' : 'Export JSON' }}
+        </button>
+        <button class="btn btn-secondary" (click)="exportCsvBackup()" [disabled]="backupBusy" style="flex: 1;">
+          <app-icon name="download" [size]="14"></app-icon>
+          Export CSV
+        </button>
+      </div>
+
+      <div class="divider-line"></div>
+
+      <div class="form-group-stack">
+        <label class="field-label">Restore From Backup (.json, .csv, .cxbackup)</label>
+        <input
+          type="password"
+          class="form-control"
+          [(ngModel)]="importDecryptionPassword"
+          placeholder="Decryption password (only if importing .cxbackup)">
+      </div>
+
+      <div class="actions-group" style="margin-top: 10px;">
+        <button class="btn btn-secondary" (click)="importBackupElectron()" [disabled]="backupBusy" style="flex: 1;">
+          <app-icon name="upload" [size]="14"></app-icon>
+          Import Backup File
+        </button>
+        <label class="btn btn-secondary file-picker-label">
+          Browse File
+          <input type="file" accept=".json,.csv,.cxbackup" (change)="onBrowserFileSelected($event)" hidden>
+        </label>
+      </div>
+
+      <div class="feedback-msg success" *ngIf="backupFeedback">{{ backupFeedback }}</div>
+      <div class="feedback-msg error" *ngIf="backupError">{{ backupError }}</div>
+    </div>
+
+    <!-- Card 3: Local SQLite Database Status -->
+    <div class="card settings-card">
+      <h3>
+        <app-icon name="settings" [size]="18" color="var(--primary)"></app-icon>
+        Local SQLite Status
+      </h3>
+      <p>
+        ClientX uses an offline-first SQLite database as its primary storage so you can work seamlessly without an internet connection.
+      </p>
+
+      <div class="db-info-row">
+        <span class="db-info-label">Database Connection:</span>
+        <span class="status-indicator" [ngClass]="dbStatus.toLowerCase()">
+          <span class="status-dot"></span>
+          {{ dbStatus }}
+        </span>
+      </div>
+
+      <div class="db-info-row" style="flex-direction: column; align-items: flex-start; gap: 6px;">
+        <span class="db-info-label">Local File Location:</span>
+        <span class="db-info-value" style="font-size: 11px;">{{ dbPath }}</span>
+      </div>
+
+      <button class="btn btn-secondary" (click)="testConnection()" style="margin-top: 10px;">
+        <app-icon name="search" [size]="14"></app-icon>
+        Re-test Connection
+      </button>
+    </div>
+
+    <!-- Card 4: Database Utility Actions -->
+    <div class="card settings-card">
+      <h3>
+        <app-icon name="trash" [size]="18" color="var(--danger)"></app-icon>
+        System Utilities
+      </h3>
+      <p>
+        Manage database lifecycle. You can clear local data when starting fresh, or load mock demonstration data to inspect dashboard charts and sync behavior.
+      </p>
+
+      <div class="actions-group">
+        <button class="btn btn-primary" (click)="generateMockData()" style="flex-grow: 1;">
+          <app-icon name="calendar" [size]="14" color="white"></app-icon>
+          Load Mock Data
+        </button>
+        <button class="btn btn-danger" (click)="clearDatabase()" style="flex-grow: 1;">
+          <app-icon name="trash" [size]="14" color="white"></app-icon>
+          Wipe Local DB
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

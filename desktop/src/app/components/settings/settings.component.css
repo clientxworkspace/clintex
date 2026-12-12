@@ -1,0 +1,163 @@
+.settings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.settings-card h3 {
+  font-size: 16px;
+  color: var(--text-dark);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-card p {
+  font-size: 13px;
+  color: var(--text-dark-muted);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+.db-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background-color: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.db-info-label {
+  font-weight: 600;
+  color: var(--text-dark-secondary);
+}
+
+.db-info-value {
+  color: var(--text-dark);
+  font-family: monospace;
+  word-break: break-all;
+}
+
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-indicator.connected {
+  color: var(--success);
+}
+.status-indicator.connected .status-dot {
+  background-color: var(--success);
+  box-shadow: 0 0 8px var(--success);
+}
+
+.status-indicator.disconnected {
+  color: var(--danger);
+}
+.status-indicator.disconnected .status-dot {
+  background-color: var(--danger);
+  box-shadow: 0 0 8px var(--danger);
+}
+
+.status-indicator.testing {
+  color: var(--warning);
+}
+.status-indicator.testing .status-dot {
+  background-color: var(--warning);
+  animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.4; }
+  100% { opacity: 1; }
+}
+
+.actions-group {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.form-group-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dark-secondary);
+}
+
+.inline-field {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-field input {
+  flex: 1;
+}
+
+.connected-cloud-box {
+  margin-top: 12px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-dark-secondary);
+  cursor: pointer;
+}
+
+.divider-line {
+  height: 1px;
+  background-color: var(--border);
+  margin: 16px 0;
+}
+
+.file-picker-label {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.feedback-msg {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.feedback-msg.success {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.feedback-msg.error {
+  background-color: var(--danger-bg);
+  color: var(--danger-text);
+}

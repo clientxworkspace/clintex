@@ -1,0 +1,134 @@
+<div class="income-container">
+  <!-- Total Summary Card -->
+  <div class="income-summary-card">
+    <div class="summary-details">
+      <p>Total Revenue (Selected Filter)</p>
+      <h2>{{ formatINR(totalIncomeSelected) }}</h2>
+    </div>
+    <div class="summary-filter-badge">
+      Period: {{ dateFilter }}
+    </div>
+  </div>
+
+  <!-- Header Actions -->
+  <div class="table-header-actions">
+    <div class="filter-group-row">
+      <!-- Date Filter dropdown -->
+      <select class="form-control select-filter" [(ngModel)]="dateFilter" (change)="filterIncome()">
+        <option value="All">All Time</option>
+        <option value="Daily">Daily (Today)</option>
+        <option value="Monthly">Monthly (Current)</option>
+        <option value="Yearly">Yearly (Current)</option>
+      </select>
+    </div>
+
+    <!-- Record Button -->
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <app-icon name="plus" [size]="16" color="white"></app-icon>
+      Record Income
+    </button>
+  </div>
+
+  <!-- Income Table Card -->
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <div class="table-container">
+      <div *ngIf="filteredIncomeLogs.length === 0" style="color: var(--text-dark-muted); text-align: center; padding: 40px;">
+        No income records found. Click "Record Income" to log a payment.
+      </div>
+      <table class="custom-table" *ngIf="filteredIncomeLogs.length > 0">
+        <thead>
+          <tr>
+            <th>Client Name</th>
+            <th>Payment Date</th>
+            <th>Amount</th>
+            <th>Payment Method</th>
+            <th>Description</th>
+            <th style="width: 80px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let inc of filteredIncomeLogs">
+            <td>
+              <div class="col-client-name">{{ inc.client_name || '—' }}</div>
+            </td>
+            <td>
+              <div style="font-size: 13px; font-weight: 500; color: var(--text-dark-secondary);">{{ inc.payment_date }}</div>
+            </td>
+            <td>
+              <div class="col-amount">{{ formatINR(inc.amount) }}</div>
+            </td>
+            <td>
+              <span class="method-tag" [ngClass]="{
+                'upi': inc.payment_method === 'UPI',
+                'bank': inc.payment_method === 'Bank Transfer',
+                'cash': inc.payment_method === 'Cash',
+                'others': inc.payment_method === 'Others'
+              }">{{ inc.payment_method }}</span>
+            </td>
+            <td>
+              <div class="col-desc" [title]="inc.description">{{ inc.description || '—' }}</div>
+            </td>
+            <td>
+              <button class="icon-btn icon-btn-delete" (click)="deleteIncome(inc.id, inc.amount, inc.client_name || 'Client')" title="Delete Log">
+                <app-icon name="trash" [size]="14"></app-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Record Income Modal -->
+  <div class="modal-backdrop" *ngIf="showModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="font-size: 16px; color: var(--text-dark);">Record New Payment Received</h3>
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="saveIncome()">
+          <!-- Client Selection -->
+          <div class="form-group">
+            <label>Select Client *</label>
+            <select class="form-control" [(ngModel)]="currentIncome.client_id" name="client_id" required>
+              <option *ngFor="let client of clients" [value]="client.id">{{ client.name }} ({{ client.business_name || 'Individual' }})</option>
+            </select>
+          </div>
+          <!-- Amount -->
+          <div class="form-group">
+            <label>Amount Received (Subtotal) *</label>
+            <input type="number" class="form-control" [(ngModel)]="currentIncome.amount" name="amount" required placeholder="e.g. 5000">
+          </div>
+          <!-- Date and Payment Method -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>Payment Date</label>
+              <input type="date" class="form-control" [(ngModel)]="currentIncome.payment_date" name="payment_date">
+            </div>
+            <div class="form-group">
+              <label>Payment Method</label>
+              <select class="form-control" [(ngModel)]="currentIncome.payment_method" name="payment_method">
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cash">Cash</option>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+          </div>
+          <!-- Description -->
+          <div class="form-group">
+            <label>Description</label>
+            <textarea class="form-control" [(ngModel)]="currentIncome.description" name="description" rows="3" placeholder="Add receipt description, reference numbers, etc..."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+        <button class="btn btn-primary" (click)="saveIncome()">
+          Log Payment
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

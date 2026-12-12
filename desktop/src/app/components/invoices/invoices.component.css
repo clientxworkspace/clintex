@@ -1,0 +1,163 @@
+.invoices-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.table-header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.filter-group-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-grow: 1;
+}
+
+.search-box-wrapper {
+  position: relative;
+  max-width: 320px;
+  width: 100%;
+}
+
+.search-icon-inside {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dark-muted);
+  pointer-events: none;
+}
+
+.search-box-wrapper .form-control {
+  padding-left: 36px;
+}
+
+.select-filter {
+  max-width: 150px;
+}
+
+/* Custom dropdown for inline table actions */
+.status-select-inline {
+  border: 1px solid var(--border);
+  padding: 4px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  outline: none;
+  background: white;
+  cursor: pointer;
+  width: 100px;
+}
+
+.status-select-inline.paid {
+  color: var(--success-text);
+  background-color: var(--success-bg);
+}
+
+.status-select-inline.pending {
+  color: var(--warning-text);
+  background-color: var(--warning-bg);
+}
+
+.status-select-inline.overdue {
+  color: var(--danger-text);
+  background-color: var(--danger-bg);
+}
+
+/* Items creator list in Modal */
+.items-form-section {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+
+.items-header-row {
+  display: grid;
+  grid-template-columns: 2fr 60px 100px 100px 30px;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dark-secondary);
+  margin-bottom: 6px;
+}
+
+.item-input-row {
+  display: grid;
+  grid-template-columns: 2fr 60px 100px 100px 30px;
+  gap: 12px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+
+.item-delete-btn {
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 38px;
+  width: 100%;
+}
+
+.item-delete-btn:hover {
+  color: #dc2626;
+}
+
+.item-total-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark-secondary);
+  text-align: right;
+  padding-right: 8px;
+}
+
+.add-item-btn {
+  background: none;
+  border: 1px dashed var(--primary);
+  color: var(--primary);
+  font-weight: 500;
+  font-size: 13px;
+  padding: 8px;
+  width: 100%;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.add-item-btn:hover {
+  background-color: var(--primary-glow);
+}
+
+/* Print/Download icon buttons */
+.icon-btn-download {
+  color: var(--primary);
+  background-color: var(--primary-glow);
+}
+
+.icon-btn-download:hover {
+  background-color: var(--primary);
+  color: white;
+}
+
+.icon-btn-print {
+  color: var(--text-dark-secondary);
+  background-color: #f1f5f9;
+}
+
+.icon-btn-print:hover {
+  background-color: var(--text-dark-secondary);
+  color: white;
+}

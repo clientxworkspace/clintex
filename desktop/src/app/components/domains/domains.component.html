@@ -1,0 +1,164 @@
+<div class="domains-container">
+  <!-- Header Actions -->
+  <div class="table-header-actions">
+    <div class="filter-group-row">
+      <!-- Status dropdown -->
+      <select class="form-control select-filter" [(ngModel)]="statusFilter" (change)="filterDomains()">
+        <option value="All">All Statuses</option>
+        <option value="Active">Active Only</option>
+        <option value="Expired">Expired Only</option>
+        <option value="Renewed">Renewed Only</option>
+      </select>
+    </div>
+
+    <!-- New Button -->
+    <button class="btn btn-primary" (click)="openAddModal()">
+      <app-icon name="plus" [size]="16" color="white"></app-icon>
+      Add New Domain
+    </button>
+  </div>
+
+  <!-- Domain Table Card -->
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <div class="table-container">
+      <div *ngIf="filteredDomains.length === 0" style="color: var(--text-dark-muted); text-align: center; padding: 40px;">
+        No domains found. Click "Add New Domain" to register one.
+      </div>
+      <table class="custom-table" *ngIf="filteredDomains.length > 0">
+        <thead>
+          <tr>
+            <th>Domain Name</th>
+            <th>Client Name</th>
+            <th>Expiry Date</th>
+            <th>Days Remaining</th>
+            <th>Renewal Price</th>
+            <th>Status</th>
+            <th style="width: 140px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let dom of filteredDomains">
+            <td>
+              <div class="col-domain-name">{{ dom.domain_name }}</div>
+              <div style="font-size: 11px; color: var(--text-dark-muted);">Reg: {{ dom.registration_date || '—' }}</div>
+            </td>
+            <td>
+              <div class="col-client-link">
+                <app-icon name="user" [size]="12"></app-icon>
+                {{ dom.client_name || '—' }}
+              </div>
+            </td>
+            <td>
+              <div style="font-size: 13px; font-weight: 500; color: var(--text-dark-secondary);">{{ dom.expiry_date || '—' }}</div>
+            </td>
+            <td>
+              <div class="days-cell-wrapper" *ngIf="dom.days_remaining !== undefined">
+                <span class="days-val" [ngClass]="{
+                  'expired': dom.days_remaining < 0,
+                  'warning': dom.days_remaining >= 0 && dom.days_remaining <= 30,
+                  'active': dom.days_remaining > 30
+                }">
+                  {{ getDaysRemainingText(dom.days_remaining) }}
+                </span>
+                <span class="date-secondary" *ngIf="dom.days_remaining < 0">Overdue</span>
+                <span class="date-secondary" *ngIf="dom.days_remaining >= 0 && dom.days_remaining <= 30">Expiring soon</span>
+                <span class="date-secondary" *ngIf="dom.days_remaining > 30">Secure</span>
+              </div>
+              <span *ngIf="dom.days_remaining === undefined">—</span>
+            </td>
+            <td>{{ formatINR(dom.renewal_price) }}</td>
+            <td>
+              <span class="badge" [ngClass]="{
+                'badge-success': dom.status === 'Active' || dom.status === 'Renewed',
+                'badge-danger': dom.status === 'Expired'
+              }">{{ dom.status }}</span>
+            </td>
+            <td>
+              <div class="actions-cell">
+                <!-- Direct Renewal Button -->
+                <button class="icon-btn icon-btn-renew" (click)="renewDomainDirect(dom)" title="Renew Domain (+1 year & Log Income)">
+                  <app-icon name="calendar" [size]="14"></app-icon>
+                </button>
+                <button class="icon-btn icon-btn-edit" (click)="openEditModal(dom)" title="Edit Domain Details">
+                  <app-icon name="edit" [size]="14"></app-icon>
+                </button>
+                <button class="icon-btn icon-btn-delete" (click)="deleteDomain(dom.id, dom.domain_name)" title="Delete Domain">
+                  <app-icon name="trash" [size]="14"></app-icon>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add/Edit Domain Modal -->
+  <div class="modal-backdrop" *ngIf="showModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="font-size: 16px; color: var(--text-dark);">{{ isEditMode ? 'Edit Domain Details' : 'Register New Domain' }}</h3>
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="saveDomain()">
+          <!-- Client Selection -->
+          <div class="form-group">
+            <label>Select Client *</label>
+            <select class="form-control" [(ngModel)]="currentDomain.client_id" name="client_id" (change)="onClientSelect($any($event.target).value)" required>
+              <option *ngFor="let client of clients" [value]="client.id">{{ client.name }} ({{ client.business_name || 'Individual' }})</option>
+            </select>
+          </div>
+          <!-- Domain Name -->
+          <div class="form-group">
+            <label>Domain Name *</label>
+            <input type="text" class="form-control" [(ngModel)]="currentDomain.domain_name" name="domain_name" required placeholder="e.g. example.com">
+          </div>
+          <!-- Dates Row -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>Registration Date</label>
+              <input type="date" class="form-control" [(ngModel)]="currentDomain.registration_date" name="registration_date">
+            </div>
+            <div class="form-group">
+              <label>Expiry Date</label>
+              <input type="date" class="form-control" [(ngModel)]="currentDomain.expiry_date" name="expiry_date">
+            </div>
+          </div>
+          <!-- Prices Row -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>Renewal Price (Subtotal) *</label>
+              <input type="number" class="form-control" [(ngModel)]="currentDomain.renewal_price" name="renewal_price" (input)="onPriceChange()" required placeholder="e.g. 1000">
+            </div>
+            <div class="form-group">
+              <label>GST (18%) [Auto]</label>
+              <input type="number" class="form-control" [(ngModel)]="currentDomain.tax" name="tax" readonly style="background-color: #f1f5f9; color: var(--text-dark-muted);">
+            </div>
+          </div>
+          <!-- Total and Status Row -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>Total Renewal Amount [Auto]</label>
+              <input type="number" class="form-control" [(ngModel)]="currentDomain.total_amount" name="total_amount" readonly style="background-color: #f1f5f9; font-weight: bold; color: var(--primary);">
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select class="form-control" [(ngModel)]="currentDomain.status" name="status">
+                <option value="Active">Active</option>
+                <option value="Expired">Expired</option>
+                <option value="Renewed">Renewed</option>
+              </select>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+        <button class="btn btn-primary" (click)="saveDomain()">
+          {{ isEditMode ? 'Update Domain' : 'Register Domain' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
