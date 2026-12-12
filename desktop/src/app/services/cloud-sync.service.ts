@@ -35,7 +35,7 @@ const STORAGE_KEYS = {
   providedIn: 'root'
 })
 export class CloudSyncService implements OnDestroy {
-  private readonly defaultApiUrl = 'http://localhost:5000';
+  private readonly defaultApiUrl = 'https://clintex.vercel.app';
   private syncTimer: any = null;
   private retryTimer: any = null;
   private retryCount = 0;
@@ -157,12 +157,19 @@ export class CloudSyncService implements OnDestroy {
     });
   }
 
+  private normalizeApiUrl(url: string): string {
+    return (url || this.defaultApiUrl)
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/api(\/health)?$/i, '');
+  }
+
   getApiBaseUrl(): string {
-    return (localStorage.getItem(STORAGE_KEYS.API_URL) || this.defaultApiUrl).replace(/\/+$/, '');
+    return this.normalizeApiUrl(localStorage.getItem(STORAGE_KEYS.API_URL) || this.defaultApiUrl);
   }
 
   setApiBaseUrl(url: string) {
-    const cleaned = (url || this.defaultApiUrl).trim().replace(/\/+$/, '');
+    const cleaned = this.normalizeApiUrl(url);
     localStorage.setItem(STORAGE_KEYS.API_URL, cleaned);
     this.updateStatus({ apiBaseUrl: cleaned });
   }

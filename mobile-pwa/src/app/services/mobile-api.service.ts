@@ -10,14 +10,21 @@ const KEYS = {
   providedIn: 'root'
 })
 export class MobileApiService {
-  private readonly defaultApiUrl = 'http://localhost:5000';
+  private readonly defaultApiUrl = 'https://clintex.vercel.app';
+
+  private normalizeApiUrl(url: string): string {
+    return (url || this.defaultApiUrl)
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/api(\/health)?$/i, '');
+  }
 
   getApiBaseUrl(): string {
-    return (localStorage.getItem(KEYS.API_URL) || this.defaultApiUrl).replace(/\/+$/, '');
+    return this.normalizeApiUrl(localStorage.getItem(KEYS.API_URL) || this.defaultApiUrl);
   }
 
   setApiBaseUrl(url: string) {
-    const cleaned = (url || this.defaultApiUrl).trim().replace(/\/+$/, '');
+    const cleaned = this.normalizeApiUrl(url);
     localStorage.setItem(KEYS.API_URL, cleaned);
   }
 
