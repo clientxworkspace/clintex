@@ -225,10 +225,11 @@ export class CloudSyncService implements OnDestroy {
       this.setApiBaseUrl(apiBaseUrl);
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
     const res = await this.request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({
-        email: email.trim(),
+        email: normalizedEmail,
         password,
         clientType: 'desktop'
       })
@@ -236,6 +237,8 @@ export class CloudSyncService implements OnDestroy {
 
     localStorage.setItem(STORAGE_KEYS.TOKEN, res.token);
     localStorage.setItem(STORAGE_KEYS.USER_EMAIL, res.user.email);
+
+    await this.cacheOfflineCredential(res.user.email, password);
 
     this.updateStatus({
       isAuthenticated: true,
@@ -245,6 +248,97 @@ export class CloudSyncService implements OnDestroy {
     });
 
     await this.syncNow();
+  }
+
+  private async cacheOfflineCredential(email: string, password: string): Promise<void> {
+    try {
+      let record: { email: string; salt: string; hash: string };
+      if (window.electronAPI?.hashSecret) {
+        const hashed = await window.electronAPI.hashSecret(password);
+        record = { email: email.toLowerCase(), salt: hashed.salt, hash: hashed.hash };
+      } else {
+        const enc = new TextEncoder().encode(`clientx:${email.toLowerCase()}:${password}`);
+        const digest = await crypto.subtle.digest('SHA-256', enc);
+        const hashHex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        record = { email: email.toLowerCase(), salt: 'web', hash: hashHex };
+      }
+      await this.db.setSyncMeta('offline_auth', JSON.stringify(record));
+    } catch (err) {
+      console.warn('Unable to cache offline credential:', err);
+    }
+  }
+
+  async verifyOfflineCredential(email: string, password: string): Promise<boolean> {
+    const raw = await this.db.getSyncMeta('offline_auth');
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.email !== email.trim().toLowerCase()) return false;
+      if (parsed.salt === 'web') {
+        const enc = new TextEncoder().encode(`clientx:${parsed.email}:${password}`);
+        const digest = await crypto.subtle.digest('SHA-256', enc);
+        const hashHex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        return hashHex === parsed.hash;
+      }
+      if (window.electronAPI?.verifySecret) {
+        return await window.electronAPI.verifySecret({
+          secret: password,
+          salt: parsed.salt,
+          hash: parsed.hash
+        });
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  async signInWorkspace(usernameOrEmail: string, password: string): Promise<{ mode: 'online' | 'offline' }> {
+    const email = usernameOrEmail.trim().toLowerCase();
+    if (!email || !password) {
+      throw new Error('Please enter username and password.');
+    }
+
+    if (navigator.onLine) {
+      try {
+        await this.login(email, password);
+        return { mode: 'online' };
+      } catch (err: any) {
+        // Only fall back to offline verifier if this is a network/server reachability issue, not wrong credentials
+        const msg = String(err?.message || '');
+        const isAuthRejection = msg.includes('Invalid email or password') || msg.includes('401');
+        if (isAuthRejection) {
+          throw err;
+        }
+        const okOffline = await this.verifyOfflineCredential(email, password);
+        if (okOffline) {
+          localStorage.setItem(STORAGE_KEYS.USER_EMAIL, email);
+          this.updateStatus({
+            userEmail: email,
+            state: 'offline',
+            message: 'Signed in offline — working locally with SQLite'
+          });
+          return { mode: 'offline' };
+        }
+        throw err;
+      }
+    }
+
+    const hasOffline = await this.db.getSyncMeta('offline_auth');
+    if (!hasOffline) {
+      throw new Error('First-time sign in requires an internet connection. After signing in once, offline login works automatically.');
+    }
+    const valid = await this.verifyOfflineCredential(email, password);
+    if (!valid) {
+      throw new Error('Invalid username or password for offline access.');
+    }
+    localStorage.setItem(STORAGE_KEYS.USER_EMAIL, email);
+    this.updateStatus({
+      userEmail: email,
+      state: 'offline',
+      message: 'Offline — signed in locally with SQLite'
+    });
+    return { mode: 'offline' };
   }
 
   logout(updateMsg = true) {

@@ -4,7 +4,77 @@ const fs = require('fs');
 const crypto = require('crypto');
 const database = require('./database');
 
+let autoUpdater = null;
+try {
+  autoUpdater = require('electron-updater').autoUpdater;
+} catch (err) {
+  console.warn('electron-updater not available:', err.message);
+}
+
 let mainWindow;
+
+function sendUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-status', payload);
+  }
+}
+
+function setupAutoUpdater() {
+  if (!autoUpdater || !app.isPackaged) {
+    return;
+  }
+
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on('checking-for-update', () => {
+    sendUpdateStatus({ status: 'checking' });
+  });
+
+  autoUpdater.on('update-available', (info) => {
+    sendUpdateStatus({
+      status: 'available',
+      version: info.version,
+      releaseNotes: typeof info.releaseNotes === 'string' ? info.releaseNotes : ''
+    });
+  });
+
+  autoUpdater.on('update-not-available', () => {
+    sendUpdateStatus({ status: 'not-available', version: app.getVersion() });
+  });
+
+  autoUpdater.on('download-progress', (progress) => {
+    sendUpdateStatus({
+      status: 'downloading',
+      percent: Math.round(progress.percent || 0)
+    });
+  });
+
+  autoUpdater.on('update-downloaded', (info) => {
+    sendUpdateStatus({
+      status: 'downloaded',
+      version: info.version
+    });
+  });
+
+  autoUpdater.on('error', (err) => {
+    sendUpdateStatus({
+      status: 'error',
+      message: err?.message || 'Update check failed'
+    });
+  });
+}
+
+function hashSecret(secret) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(String(secret), salt, 100000, 32, 'sha256').toString('hex');
+  return { salt, hash };
+}
+
+function verifySecret(secret, salt, expectedHash) {
+  const hash = crypto.pbkdf2Sync(String(secret), salt, 100000, 32, 'sha256').toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expectedHash, 'hex'));
+}
 
 function encryptText(plainText, password) {
   const salt = crypto.randomBytes(16);
@@ -47,6 +117,7 @@ function createWindow() {
     minHeight: 750,
     show: false,
     autoHideMenuBar: true,
+    icon: path.join(__dirname, 'src/assets/appicon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -69,6 +140,11 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+    if (autoUpdater && app.isPackaged) {
+      setTimeout(() => {
+        autoUpdater.checkForUpdates().catch(() => {});
+      }, 3000);
+    }
   });
 
   mainWindow.on('closed', () => {
@@ -79,6 +155,7 @@ function createWindow() {
 app.whenReady().then(() => {
   const userDataPath = app.getPath('userData');
   database.initDatabase(userDataPath);
+  setupAutoUpdater();
 
   ipcMain.handle('db-run', async (event, sql, params) => {
     try {
@@ -108,6 +185,35 @@ app.whenReady().then(() => {
   });
 
   ipcMain.handle('get-db-path', () => database.getDbPath());
+  ipcMain.handle('get-app-version', () => app.getVersion());
+
+  ipcMain.handle('hash-secret', async (event, secret) => hashSecret(secret));
+  ipcMain.handle('verify-secret', async (event, { secret, salt, hash }) => verifySecret(secret, salt, hash));
+
+  ipcMain.handle('check-for-updates', async () => {
+    if (!autoUpdater || !app.isPackaged) {
+      return { supported: false, version: app.getVersion(), reason: 'Auto-update runs in installed builds.' };
+    }
+    try {
+      const result = await autoUpdater.checkForUpdates();
+      return { supported: true, version: result?.updateInfo?.version || app.getVersion() };
+    } catch (err) {
+      return { supported: true, error: err?.message || 'Unable to check updates' };
+    }
+  });
+
+  ipcMain.handle('download-update', async () => {
+    if (autoUpdater && app.isPackaged) {
+      await autoUpdater.downloadUpdate();
+    }
+    return true;
+  });
+
+  ipcMain.handle('install-update', () => {
+    if (autoUpdater && app.isPackaged) {
+      autoUpdater.quitAndInstall(false, true);
+    }
+  });
 
   ipcMain.handle('save-backup-file', async (event, { defaultName, content, filters }) => {
     const result = await dialog.showSaveDialog(mainWindow, {

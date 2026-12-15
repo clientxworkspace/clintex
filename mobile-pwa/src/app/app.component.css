@@ -4,59 +4,65 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: linear-gradient(160deg, #071026 0%, #0f172a 100%);
+  background-color: var(--bg);
 }
 
 .login-card {
   width: 100%;
   max-width: 400px;
   background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 28px 24px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  padding: 18px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
 }
 
-.login-brand {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
+.login-banner-box {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000000;
+  margin-bottom: 18px;
+  aspect-ratio: 16 / 9;
 }
 
-.login-logo {
-  height: 36px;
-  object-fit: contain;
-  background: #090d16;
-  padding: 4px 10px;
-  border-radius: 8px;
+.login-banner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.login-body {
+  padding: 0 4px 4px 4px;
 }
 
 .readonly-pill {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 999px;
   background: var(--primary-soft);
-  color: var(--primary);
+  color: #93c5fd;
 }
 
 .login-card h1 {
   font-size: 22px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .subtitle {
   font-size: 13px;
   color: var(--text-muted);
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   line-height: 1.45;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
 }
 
 .field {
@@ -71,7 +77,24 @@
   color: var(--text-muted);
 }
 
-.field input,
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-icon input {
+  width: 100%;
+  padding: 10px 38px 10px 38px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+  outline: none;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.field > input,
 .search-input {
   width: 100%;
   padding: 11px 13px;
@@ -79,13 +102,33 @@
   border: 1px solid var(--border);
   font-size: 14px;
   outline: none;
-  background: #f8fafc;
+  background: var(--surface-alt);
+  color: var(--text);
 }
 
 .field input:focus,
 .search-input:focus {
   border-color: var(--primary);
-  background: #fff;
+  background: var(--surface);
+}
+
+.field-icon-left {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  display: flex;
+  pointer-events: none;
+}
+
+.field-icon-right {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  padding: 4px;
 }
 
 .link-btn {
@@ -99,8 +142,8 @@
 }
 
 .primary-btn {
-  padding: 12px;
-  border-radius: 10px;
+  padding: 11px;
+  border-radius: 8px;
   border: none;
   background: var(--primary);
   color: white;
@@ -113,12 +156,35 @@
   opacity: 0.65;
 }
 
+.install-ghost-btn {
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px dashed var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .error-banner {
   background: var(--danger-bg);
   color: var(--danger);
   padding: 10px 12px;
   border-radius: 10px;
   font-size: 12.5px;
+}
+
+.offline-banner {
+  background: var(--warning-bg);
+  color: #b45309;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 12px;
 }
 
 /* Mobile Shell */
@@ -135,10 +201,11 @@
   z-index: 20;
   background: var(--nav-bg);
   color: white;
-  padding: 12px 16px;
+  padding: 10px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .header-left {
@@ -147,15 +214,15 @@
   gap: 8px;
 }
 
-.brand-title {
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: 0.03em;
+.header-brand-img {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
 }
 
 .header-right {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .icon-btn {
@@ -163,15 +230,25 @@
   color: white;
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 12px;
+  padding: 6px 9px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
+.icon-btn.install {
+  background: var(--primary);
+  color: white;
+}
+
 .icon-btn.danger {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.22);
   color: #fca5a5;
+}
+
+.icon-btn.neutral {
+  background: var(--border);
+  color: var(--text);
 }
 
 .pwa-content {
@@ -442,7 +519,7 @@
 }
 
 .info-box {
-  background: #f8fafc;
+  background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
@@ -464,4 +541,53 @@
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
+}
+
+/* Popup Dialogs (Updates & iOS Install) */
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.65);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.popup-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.popup-brand {
+  height: 28px;
+  width: auto;
+  align-self: flex-start;
+  object-fit: contain;
+}
+
+.popup-card h3 {
+  font-size: 17px;
+}
+
+.popup-card p {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.popup-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
 }

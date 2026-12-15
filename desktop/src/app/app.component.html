@@ -1,9 +1,77 @@
-<div class="app-container">
-  <!-- Left Sidebar Panel -->
+<!-- DESKTOP LOGIN SCREEN (VIDEO BANNER + OFFLINE-CAPABLE) -->
+<div class="login-screen" *ngIf="!isUnlocked">
+  <div class="login-card">
+    <div class="login-banner-box">
+      <video
+        class="login-banner-video"
+        src="assets/brand/login-banner.mp4"
+        autoplay
+        loop
+        muted
+        playsinline></video>
+    </div>
+
+    <div class="login-body">
+      <h1>Welcome back</h1>
+      <p class="login-subtitle">Sign in to access your offline-first client workspace</p>
+
+      <form (ngSubmit)="submitWorkspaceLogin()" class="login-form">
+        <div class="login-field">
+          <label>Username</label>
+          <div class="input-with-icon">
+            <span class="field-icon-left">
+              <app-icon name="user" [size]="16"></app-icon>
+            </span>
+            <input
+              type="text"
+              name="username"
+              [(ngModel)]="loginUsername"
+              placeholder="Enter your username"
+              autocomplete="username"
+              required>
+          </div>
+        </div>
+
+        <div class="login-field">
+          <label>Password</label>
+          <div class="input-with-icon">
+            <span class="field-icon-left">
+              <app-icon name="lock" [size]="16"></app-icon>
+            </span>
+            <input
+              [type]="showLoginPassword ? 'text' : 'password'"
+              name="password"
+              [(ngModel)]="loginPassword"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required>
+            <button
+              type="button"
+              class="field-icon-right"
+              (click)="showLoginPassword = !showLoginPassword"
+              [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
+              <app-icon [name]="showLoginPassword ? 'eye-off' : 'eye'" [size]="16"></app-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-error" *ngIf="loginError">{{ loginError }}</div>
+
+        <button type="submit" class="login-submit-btn" [disabled]="loginBusy">
+          {{ loginBusy ? 'Signing In...' : 'Sign In' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN WORKSPACE -->
+<div class="app-container" *ngIf="isUnlocked">
+  <!-- Left Sidebar Panel (dark surface -> brand-dark.png) -->
   <aside class="sidebar">
     <div>
       <div class="sidebar-brand" style="justify-content: center; padding-bottom: 20px; padding-top: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
-        <img src="assets/clientxlogo.png" alt="ClientX" style="height: 48px; max-width: 100%; object-fit: contain;">
+        <img src="assets/brand/brand-dark.png" alt="ClientX" style="height: 44px; max-width: 100%; object-fit: contain;">
       </div>
 
       <nav class="sidebar-menu">
@@ -75,7 +143,7 @@
           </span>
           <app-icon name="chevron-right" [size]="10" style="transform: rotate(90deg);"></app-icon>
         </button>
-        
+
         <div class="quick-add-dropdown" *ngIf="showQuickAddMenu">
           <div class="quick-add-item" (click)="triggerQuickAdd('lead')">
             <app-icon name="user" [size]="14"></app-icon>
@@ -101,15 +169,28 @@
       </div>
 
       <!-- Profile Bottom Card -->
-      <div class="sidebar-profile" (click)="switchTab('settings')">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div class="profile-avatar">CX</div>
-          <div class="profile-info">
-            <div class="profile-name">{{ cloudStatus.userEmail || 'Local Admin' }}</div>
+      <div class="sidebar-profile" (click)="toggleProfileMenu()">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <img src="assets/brand/logo-dark.png" alt="CX" style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;">
+          <div class="profile-info" style="min-width: 0;">
+            <div class="profile-name" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              {{ cloudStatus.userEmail || 'Local Admin' }}
+            </div>
             <div class="profile-role">{{ cloudStatus.isAuthenticated ? 'Cloud Connected' : 'Offline Mode' }}</div>
           </div>
         </div>
         <app-icon name="chevron-right" [size]="12" style="transform: rotate(90deg);" color="rgba(255,255,255,0.4)"></app-icon>
+      </div>
+
+      <div class="profile-dropdown" *ngIf="showProfileMenu">
+        <div class="quick-add-item" (click)="switchTab('settings')">
+          <app-icon name="settings" [size]="14"></app-icon>
+          <span>Cloud & Settings</span>
+        </div>
+        <div class="quick-add-item" (click)="lockWorkspace()">
+          <app-icon name="lock" [size]="14"></app-icon>
+          <span>Lock / Sign Out</span>
+        </div>
       </div>
 
       <!-- Work Mode Theme Toggle -->
@@ -127,11 +208,14 @@
 
   <!-- Right Main Panel -->
   <main class="main-panel">
-    <!-- Page Content Area -->
     <div class="page-container">
-      <!-- Section Header Card (now visible on all tabs) -->
+      <!-- Section Header Card -->
       <div class="page-header-card">
-        <div class="page-title-group" [ngSwitch]="currentTab">
+        <div class="page-title-group" style="display: flex; align-items: center; gap: 14px;" [ngSwitch]="currentTab">
+          <img
+            [src]="isDarkMode ? 'assets/brand/logo-dark.png' : 'assets/brand/logo-light.png'"
+            alt="ClientX"
+            style="width: 34px; height: 34px; object-fit: contain;">
           <div *ngSwitchCase="'dashboard'">
             <h1>Dashboard</h1>
             <p>Overview of your business</p>
@@ -168,10 +252,10 @@
             <span class="search-icon">
               <app-icon name="search" [size]="18"></app-icon>
             </span>
-            <input 
+            <input
               #searchInput
-              type="text" 
-              placeholder="Search local clients, domains, invoices..." 
+              type="text"
+              placeholder="Search local clients, domains, invoices..."
               [(ngModel)]="globalSearchQuery"
               (input)="onGlobalSearchChange()">
             <span class="shortcut-badge">Ctrl + K</span>
@@ -213,7 +297,7 @@
 
     <!-- Bottom Footer Status Bar -->
     <footer class="footer-bar">
-      <span>© CLIENTX v1.0.0 — Offline-First SQLite</span>
+      <span>© CLIENTX v{{ appVersion }} — Offline-First SQLite</span>
       <span class="footer-sync-status">
         <span class="sync-dot" [ngClass]="cloudStatus.state"></span>
         <span>{{ cloudStatus.message }}</span>
@@ -323,6 +407,53 @@
           ">
           No cloud records matched "{{ cloudSearchResults.query }}".
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTO-UPDATE POPUP WINDOW (WINDOWS) -->
+<div class="modal-backdrop" *ngIf="showUpdateModal">
+  <div class="modal-content update-modal">
+    <div class="modal-header">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <img [src]="isDarkMode ? 'assets/brand/logo-dark.png' : 'assets/brand/logo-light.png'" alt="ClientX" style="width: 24px; height: 24px;">
+        <h3>
+          {{ updateState === 'downloaded' ? 'Update Ready to Install' : 'New Update Available' }}
+        </h3>
+      </div>
+      <button class="close-btn" (click)="dismissUpdateModal()">
+        <app-icon name="x" [size]="18"></app-icon>
+      </button>
+    </div>
+
+    <div class="update-modal-body">
+      <p>{{ updateMessage }}</p>
+      <p class="update-safe-note">Your local SQLite database and offline records remain completely safe.</p>
+
+      <div class="update-progress-wrap" *ngIf="updateState === 'downloading'">
+        <div class="update-progress-bar">
+          <div class="update-progress-fill" [style.width.%]="updatePercent"></div>
+        </div>
+        <span class="update-progress-label">Downloading update... {{ updatePercent }}%</span>
+      </div>
+
+      <div class="update-modal-actions">
+        <button class="btn btn-secondary" (click)="dismissUpdateModal()" [disabled]="updateState === 'downloading'">
+          Later
+        </button>
+        <button
+          *ngIf="updateState === 'available' || updateState === 'error'"
+          class="btn btn-primary"
+          (click)="startUpdateDownload()">
+          Download & Install (v{{ updateVersion }})
+        </button>
+        <button
+          *ngIf="updateState === 'downloaded'"
+          class="btn btn-primary"
+          (click)="installDownloadedUpdate()">
+          Restart & Install Now
+        </button>
       </div>
     </div>
   </div>

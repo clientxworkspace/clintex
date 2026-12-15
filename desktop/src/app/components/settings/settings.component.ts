@@ -17,6 +17,9 @@ import { IconComponent } from '../icon/icon.component';
 export class SettingsComponent implements OnInit, OnDestroy {
   dbStatus: 'Connected' | 'Disconnected' | 'Testing...' = 'Testing...';
   dbPath: string = '%APPDATA%/ClientX/clientx.db';
+  appVersion = '1.0.0';
+  updateCheckMsg = '';
+  checkingUpdates = false;
 
   // Cloud Sync Form & Status
   cloudStatus!: CloudSyncStatus;
@@ -49,6 +52,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
     this.apiUrlInput = this.cloudSync.getApiBaseUrl();
     this.autoSyncEnabled = this.cloudSync.isAutoSyncEnabled();
     this.dbPath = await this.db.getDbPath();
+    if (window.electronAPI?.getAppVersion) {
+      this.appVersion = await window.electronAPI.getAppVersion().catch(() => '1.0.0');
+    }
     this.sub = this.cloudSync.status$.subscribe((status) => {
       this.cloudStatus = status;
     });
@@ -67,6 +73,29 @@ export class SettingsComponent implements OnInit, OnDestroy {
     } catch (e) {
       console.error(e);
       this.dbStatus = 'Disconnected';
+    }
+  }
+
+  async checkForAppUpdates() {
+    if (!window.electronAPI?.checkForUpdates) {
+      this.updateCheckMsg = 'Auto-update runs in the installed Windows app.';
+      return;
+    }
+    this.checkingUpdates = true;
+    this.updateCheckMsg = 'Checking GitHub Releases for updates...';
+    try {
+      const res = await window.electronAPI.checkForUpdates();
+      if (!res.supported) {
+        this.updateCheckMsg = res.reason || 'Auto-update runs in the installed Windows app.';
+      } else if (res.error) {
+        this.updateCheckMsg = `Update check error: ${res.error}`;
+      } else if (res.version && res.version !== this.appVersion) {
+        this.updateCheckMsg = `Update v${res.version} found! Check the update window.`;
+      } else {
+        this.updateCheckMsg = `You are on the latest version (v${this.appVersion}).`;
+      }
+    } finally {
+      this.checkingUpdates = false;
     }
   }
 

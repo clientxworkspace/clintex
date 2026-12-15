@@ -1,40 +1,93 @@
-<!-- LOGIN VIEW -->
+<!-- LOGIN VIEW (MATCHES REFERENCE VIDEO BANNER DESIGN) -->
 <div class="login-screen" *ngIf="!isAuthenticated">
   <div class="login-card">
-    <div class="login-brand">
-      <img src="assets/clientxlogo.png" alt="ClientX" class="login-logo">
-      <span class="readonly-pill">READ-ONLY MOBILE ACCESS</span>
+    <div class="login-banner-box">
+      <video
+        class="login-banner-video"
+        src="assets/brand/login-banner.mp4"
+        autoplay
+        loop
+        muted
+        playsinline></video>
     </div>
 
-    <h1>Sign In</h1>
-    <p class="subtitle">View your synchronized clients, domain renewals, and payment records anywhere.</p>
+    <div class="login-body">
+      <h1>Welcome back</h1>
+      <p class="subtitle">Sign in to access your offline-first client workspace</p>
 
-    <form (ngSubmit)="signIn()" class="login-form">
-      <div class="field">
-        <label>Email</label>
-        <input type="email" [(ngModel)]="loginEmail" name="email" placeholder="clientx.workspace@gmail.com" required>
-      </div>
+      <form (ngSubmit)="signIn()" class="login-form">
+        <div class="field">
+          <label>Username</label>
+          <div class="input-with-icon">
+            <span class="field-icon-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </span>
+            <input
+              type="text"
+              [(ngModel)]="loginEmail"
+              name="email"
+              placeholder="Enter your username"
+              autocomplete="username"
+              required>
+          </div>
+        </div>
 
-      <div class="field">
-        <label>Password</label>
-        <input type="password" [(ngModel)]="loginPassword" name="password" placeholder="Enter password" required>
-      </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="input-with-icon">
+            <span class="field-icon-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <input
+              [type]="showLoginPassword ? 'text' : 'password'"
+              [(ngModel)]="loginPassword"
+              name="password"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              required>
+            <button
+              type="button"
+              class="field-icon-right"
+              (click)="showLoginPassword = !showLoginPassword"
+              [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'">
+              <svg *ngIf="!showLoginPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg *ngIf="showLoginPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>
+              </svg>
+            </button>
+          </div>
+        </div>
 
-      <button type="button" class="link-btn" (click)="showServerConfig = !showServerConfig">
-        {{ showServerConfig ? 'Hide API Server URL' : 'Configure API Server URL' }}
-      </button>
+        <button type="button" class="link-btn" (click)="showServerConfig = !showServerConfig">
+          {{ showServerConfig ? 'Hide API Server URL' : 'Configure API Server URL' }}
+        </button>
 
-      <div class="field" *ngIf="showServerConfig">
-        <label>Backend API URL</label>
-        <input type="url" [(ngModel)]="apiUrlInput" name="apiUrl" placeholder="https://your-backend.vercel.app">
-      </div>
+        <div class="field" *ngIf="showServerConfig">
+          <label>Backend API URL</label>
+          <input type="url" [(ngModel)]="apiUrlInput" name="apiUrl" placeholder="https://clintex.vercel.app">
+        </div>
 
-      <div class="error-banner" *ngIf="errorMsg">{{ errorMsg }}</div>
+        <div class="error-banner" *ngIf="errorMsg">{{ errorMsg }}</div>
 
-      <button type="submit" class="primary-btn" [disabled]="loginBusy">
-        {{ loginBusy ? 'Signing In...' : 'Sign In (Read-Only)' }}
-      </button>
-    </form>
+        <button type="submit" class="primary-btn" [disabled]="loginBusy">
+          {{ loginBusy ? 'Signing In...' : 'Sign In' }}
+        </button>
+
+        <button
+          *ngIf="canShowInstallButton"
+          type="button"
+          class="install-ghost-btn"
+          (click)="triggerInstallApp()">
+          Install ClientX Mobile App
+        </button>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -42,18 +95,32 @@
 <div class="pwa-shell" *ngIf="isAuthenticated">
   <header class="pwa-header">
     <div class="header-left">
-      <span class="brand-title">ClientX</span>
+      <img src="assets/brand/brand-dark.png" alt="ClientX" class="header-brand-img">
       <span class="readonly-pill">READ-ONLY</span>
     </div>
     <div class="header-right">
-      <button class="icon-btn" (click)="loadAllData()" [disabled]="loading" title="Refresh">
-        {{ loading ? '...' : 'Refresh' }}
+      <button *ngIf="canShowInstallButton" class="icon-btn install" (click)="triggerInstallApp()">
+        Install
       </button>
-      <button class="icon-btn danger" (click)="signOut()">Sign Out</button>
+      <button class="icon-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Light Mode' : 'Dark Mode'">
+        {{ isDarkMode ? 'Light' : 'Dark' }}
+      </button>
+      <button class="icon-btn" (click)="loadAllData()" [disabled]="loading || !isOnline">
+        {{ loading ? '...' : 'Sync' }}
+      </button>
+      <button class="icon-btn danger" (click)="signOut()">Out</button>
     </div>
   </header>
 
   <main class="pwa-content">
+    <div class="offline-banner" *ngIf="isOfflineDataMode || !isOnline">
+      <strong>Offline Mode</strong>
+      <span>
+        Showing cached client records
+        <ng-container *ngIf="lastSyncedAt"> ({{ lastSyncedAt | date:'short' }})</ng-container>
+      </span>
+    </div>
+
     <div class="error-banner" *ngIf="errorMsg" style="margin-bottom: 12px;">{{ errorMsg }}</div>
 
     <!-- OVERVIEW TAB -->
@@ -256,7 +323,7 @@
   </nav>
 </div>
 
-<!-- READ-ONLY CLIENT DETAIL MODAL -->
+<!-- READ-ONLY CLIENT DETAIL MODAL (WORKS ONLINE & OFFLINE) -->
 <div class="detail-backdrop" *ngIf="selectedClientDetail" (click)="closeClientDetail()">
   <div class="detail-sheet" (click)="$event.stopPropagation()">
     <div class="detail-header">
@@ -297,6 +364,37 @@
           <strong>₹{{ inv.total | number }}</strong>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTOMATIC PWA UPDATE POPUP -->
+<div class="popup-backdrop" *ngIf="showUpdatePopup">
+  <div class="popup-card">
+    <img
+      [src]="isDarkMode ? 'assets/brand/brand-dark.png' : 'assets/brand/brand-light.png'"
+      alt="ClientX"
+      class="popup-brand">
+    <h3>New Update Available</h3>
+    <p>A newer version of ClientX Mobile is ready with the latest updates.</p>
+    <div class="popup-actions">
+      <button class="icon-btn neutral" (click)="dismissUpdatePopup()">Later</button>
+      <button class="primary-btn" style="padding: 9px 16px;" (click)="applyPwaUpdate()">Update Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS INSTALL GUIDE POPUP -->
+<div class="popup-backdrop" *ngIf="showIosInstallHint" (click)="showIosInstallHint = false">
+  <div class="popup-card" (click)="$event.stopPropagation()">
+    <img
+      [src]="isDarkMode ? 'assets/brand/brand-dark.png' : 'assets/brand/brand-light.png'"
+      alt="ClientX"
+      class="popup-brand">
+    <h3>Install ClientX on iPhone / iPad</h3>
+    <p>Tap the <strong>Share</strong> icon in Safari, then choose <strong>Add to Home Screen</strong> to install ClientX for offline access.</p>
+    <div class="popup-actions">
+      <button class="primary-btn" style="padding: 9px 16px;" (click)="showIosInstallHint = false">Got It</button>
     </div>
   </div>
 </div>

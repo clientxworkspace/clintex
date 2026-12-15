@@ -24,6 +24,7 @@
     "@angular/platform-browser-dynamic": "^17.3.0",
     "@angular/router": "^17.3.0",
     "chart.js": "^4.4.2",
+    "electron-updater": "^6.3.9",
     "jspdf": "^2.5.1",
     "lucide": "^0.359.0",
     "rxjs": "~7.8.0",
@@ -54,6 +55,13 @@
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "clientxworkspace",
+        "repo": "clintex"
+      }
+    ],
     "files": [
       "dist/**/*",
       "main.js",

@@ -154,10 +154,23 @@
         <span class="db-info-value" style="font-size: 11px;">{{ dbPath }}</span>
       </div>
 
-      <button class="btn btn-secondary" (click)="testConnection()" style="margin-top: 10px;">
-        <app-icon name="search" [size]="14"></app-icon>
-        Re-test Connection
-      </button>
+      <div class="db-info-row">
+        <span class="db-info-label">App Version:</span>
+        <span class="db-info-value">v{{ appVersion }}</span>
+      </div>
+
+      <div class="actions-group" style="margin-top: 10px;">
+        <button class="btn btn-secondary" (click)="testConnection()">
+          <app-icon name="search" [size]="14"></app-icon>
+          Re-test Connection
+        </button>
+        <button class="btn btn-secondary" (click)="checkForAppUpdates()" [disabled]="checkingUpdates">
+          <app-icon name="refresh" [size]="14"></app-icon>
+          {{ checkingUpdates ? 'Checking...' : 'Check for Updates' }}
+        </button>
+      </div>
+
+      <div class="feedback-msg success" *ngIf="updateCheckMsg">{{ updateCheckMsg }}</div>
     </div>
 
     <!-- Card 4: Database Utility Actions -->

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -42,6 +42,23 @@ export class AppComponent implements OnInit, OnDestroy {
   todayDate = new Date();
   isDarkMode = false;
 
+  // Workspace Login Screen State
+  isUnlocked = false;
+  loginUsername = '';
+  loginPassword = '';
+  showLoginPassword = false;
+  loginBusy = false;
+  loginError = '';
+
+  // App Version & Auto-Update Popup State
+  appVersion = '1.0.0';
+  showUpdateModal = false;
+  updateState: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'error' = 'idle';
+  updateVersion = '';
+  updatePercent = 0;
+  updateMessage = '';
+  private removeUpdateListener?: () => void;
+
   // Top header details
   notificationCount = 0;
   showProfileMenu = false;
@@ -56,39 +73,137 @@ export class AppComponent implements OnInit, OnDestroy {
   cloudSearchResults: CloudSearchResults | null = null;
   private subs: Subscription[] = [];
 
-  // ViewChild references to trigger modals from Quick Add or refresh after cloud pull
   @ViewChild(DashboardComponent) dashboardComp?: DashboardComponent;
   @ViewChild(ClientsComponent) clientsComp?: ClientsComponent;
   @ViewChild(LeadsComponent) leadsComp?: LeadsComponent;
   @ViewChild(DomainsComponent) domainsComp?: DomainsComponent;
   @ViewChild(IncomeComponent) incomeComp?: IncomeComponent;
   @ViewChild(InvoicesComponent) invoicesComp?: InvoicesComponent;
-  @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
+  @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
 
-  constructor(private db: DatabaseService, public cloudSync: CloudSyncService) {
+  constructor(
+    private db: DatabaseService,
+    public cloudSync: CloudSyncService,
+    private zone: NgZone
+  ) {
     this.cloudStatus = this.cloudSync.status$.value;
   }
 
-  ngOnInit() {
+  async ngOnInit() {
+    this.isUnlocked = sessionStorage.getItem('clientx_desktop_unlocked') === '1';
+    this.loginUsername = localStorage.getItem('clientx_cloud_email') || 'clientx.workspace@gmail.com';
+    this.isDarkMode = localStorage.getItem('clientx_dark_mode') === 'true';
+    if (this.isDarkMode) {
+      document.body.classList.add('dark-theme');
+    }
+
     const savedTab = localStorage.getItem('currentTab');
     if (savedTab) {
       this.currentTab = savedTab;
     }
-    this.loadNotifications();
+
+    if (window.electronAPI?.getAppVersion) {
+      this.appVersion = await window.electronAPI.getAppVersion().catch(() => '1.0.0');
+    }
+
+    if (window.electronAPI?.onUpdateStatus) {
+      this.removeUpdateListener = window.electronAPI.onUpdateStatus((payload) => {
+        this.zone.run(() => this.handleUpdateStatus(payload));
+      });
+    }
+
+    if (this.isUnlocked) {
+      this.loadNotifications();
+    }
 
     this.subs.push(
       this.cloudSync.status$.subscribe((status) => {
         this.cloudStatus = status;
       }),
       this.db.dataRefreshed$.subscribe(() => {
-        this.refreshActiveTab();
-        this.loadNotifications();
+        if (this.isUnlocked) {
+          this.refreshActiveTab();
+          this.loadNotifications();
+        }
       })
     );
   }
 
   ngOnDestroy() {
     this.subs.forEach((s) => s.unsubscribe());
+    if (this.removeUpdateListener) {
+      this.removeUpdateListener();
+    }
+  }
+
+  private handleUpdateStatus(payload: any) {
+    if (!payload) return;
+    if (payload.status === 'available') {
+      this.updateState = 'available';
+      this.updateVersion = payload.version || '';
+      this.updateMessage = `ClientX v${this.updateVersion} is ready to download.`;
+      this.showUpdateModal = true;
+    } else if (payload.status === 'downloading') {
+      this.updateState = 'downloading';
+      this.updatePercent = payload.percent || 0;
+    } else if (payload.status === 'downloaded') {
+      this.updateState = 'downloaded';
+      this.updateVersion = payload.version || this.updateVersion;
+      this.updateMessage = `ClientX v${this.updateVersion} has finished downloading and is ready to install.`;
+      this.showUpdateModal = true;
+    } else if (payload.status === 'error') {
+      this.updateState = 'error';
+      this.updateMessage = payload.message || 'Unable to download update.';
+    }
+  }
+
+  async startUpdateDownload() {
+    if (!window.electronAPI?.downloadUpdate) return;
+    this.updateState = 'downloading';
+    this.updatePercent = 0;
+    try {
+      await window.electronAPI.downloadUpdate();
+    } catch (err: any) {
+      this.updateState = 'error';
+      this.updateMessage = err?.message || 'Download failed.';
+    }
+  }
+
+  installDownloadedUpdate() {
+    window.electronAPI?.installUpdate();
+  }
+
+  dismissUpdateModal() {
+    this.showUpdateModal = false;
+  }
+
+  async submitWorkspaceLogin() {
+    this.loginError = '';
+    if (!this.loginUsername.trim() || !this.loginPassword) {
+      this.loginError = 'Please enter your username and password.';
+      return;
+    }
+
+    this.loginBusy = true;
+    try {
+      await this.cloudSync.signInWorkspace(this.loginUsername, this.loginPassword);
+      this.loginPassword = '';
+      this.isUnlocked = true;
+      sessionStorage.setItem('clientx_desktop_unlocked', '1');
+      this.loadNotifications();
+    } catch (err: any) {
+      this.loginError = err?.message || 'Sign in failed. Check your credentials.';
+    } finally {
+      this.loginBusy = false;
+    }
+  }
+
+  lockWorkspace() {
+    sessionStorage.removeItem('clientx_desktop_unlocked');
+    this.isUnlocked = false;
+    this.loginPassword = '';
+    this.loginError = '';
+    this.showProfileMenu = false;
   }
 
   private refreshActiveTab() {
@@ -100,12 +215,12 @@ export class AppComponent implements OnInit, OnDestroy {
     else if (this.currentTab === 'invoices') this.invoicesComp?.loadInvoices();
   }
 
-  // Keyboard shortcut listener (Ctrl+K to focus search)
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
+    if (!this.isUnlocked) return;
     if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
       event.preventDefault();
-      this.searchInput.nativeElement.focus();
+      this.searchInput?.nativeElement.focus();
     }
   }
 
@@ -142,7 +257,6 @@ export class AppComponent implements OnInit, OnDestroy {
     this.showQuickAddMenu = false;
   }
 
-  // Global search triggers search in current view if applicable
   onGlobalSearchChange() {
     const q = this.globalSearchQuery;
     if (this.currentTab === 'clients' && this.clientsComp) {
@@ -163,7 +277,6 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Manual Upload / Sync trigger
   async triggerManualSync() {
     if (!this.cloudStatus.isAuthenticated) {
       this.switchTab('settings');
@@ -172,7 +285,6 @@ export class AppComponent implements OnInit, OnDestroy {
     await this.cloudSync.syncNow();
   }
 
-  // Cloud Search Modal
   openCloudSearch() {
     this.cloudSearchQuery = this.globalSearchQuery || '';
     this.cloudSearchError = '';
@@ -212,7 +324,6 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Quick Add handlers
   triggerQuickAdd(type: string) {
     this.showQuickAddMenu = false;
 
@@ -234,9 +345,9 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Theme Toggle
   toggleTheme() {
     this.isDarkMode = !this.isDarkMode;
+    localStorage.setItem('clientx_dark_mode', String(this.isDarkMode));
     if (this.isDarkMode) {
       document.body.classList.add('dark-theme');
     } else {
