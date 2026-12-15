@@ -173,10 +173,13 @@ export class AppComponent implements OnInit, OnDestroy {
       .catch((err) => console.warn('Service worker registration failed:', err));
 
     let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
+      if (hadController && !refreshing) {
+        this.zone.run(() => {
+          this.showUpdatePopup = true;
+        });
+      }
     });
   }
 
@@ -189,9 +192,8 @@ export class AppComponent implements OnInit, OnDestroy {
   applyPwaUpdate() {
     if (this.waitingWorker) {
       this.waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    } else {
-      window.location.reload();
     }
+    window.location.reload();
   }
 
   dismissUpdatePopup() {
