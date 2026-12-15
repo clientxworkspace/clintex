@@ -52,6 +52,7 @@
   "build": {
     "appId": "com.clientx.app",
     "productName": "ClientX",
+    "npmRebuild": false,
     "directories": {
       "output": "release"
     },
