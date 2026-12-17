@@ -1,4 +1,4 @@
-<!-- LOGIN VIEW (MATCHES REFERENCE VIDEO BANNER DESIGN) -->
+<!-- LOGIN VIEW (NON-LOOPING COMPACT VIDEO BANNER) -->
 <div class="login-screen" *ngIf="!isAuthenticated">
   <div class="login-card">
     <div class="login-banner-box">
@@ -6,7 +6,6 @@
         class="login-banner-video"
         src="assets/brand/login-banner.mp4"
         autoplay
-        loop
         muted
         playsinline></video>
     </div>
@@ -84,6 +83,9 @@
           type="button"
           class="install-ghost-btn"
           (click)="triggerInstallApp()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+          </svg>
           Install ClientX Mobile App
         </button>
       </form>
@@ -99,16 +101,30 @@
       <span class="readonly-pill">READ-ONLY</span>
     </div>
     <div class="header-right">
-      <button *ngIf="canShowInstallButton" class="icon-btn install" (click)="triggerInstallApp()">
-        Install
+      <button *ngIf="canShowInstallButton" class="header-icon-btn install" (click)="triggerInstallApp()" title="Install App">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+        </svg>
       </button>
-      <button class="icon-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Light Mode' : 'Dark Mode'">
-        {{ isDarkMode ? 'Light' : 'Dark' }}
+      <button class="header-icon-btn" (click)="toggleTheme()" [title]="isDarkMode ? 'Light Mode' : 'Dark Mode'">
+        <svg *ngIf="!isDarkMode" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <svg *ngIf="isDarkMode" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
       </button>
-      <button class="icon-btn" (click)="loadAllData()" [disabled]="loading || !isOnline">
-        {{ loading ? '...' : 'Sync' }}
+      <button class="header-icon-btn" (click)="loadAllData()" [disabled]="loading || !isOnline" title="Sync latest data">
+        <svg [class.spin]="loading" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+        </svg>
       </button>
-      <button class="icon-btn danger" (click)="signOut()">Out</button>
+      <button class="header-icon-btn danger" (click)="signOut()" title="Sign Out">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -127,19 +143,50 @@
     <section *ngIf="activeTab === 'overview'" class="section-stack">
       <div class="kpi-grid">
         <div class="kpi-card">
-          <span class="kpi-label">Clients</span>
+          <div class="kpi-top">
+            <span class="kpi-label">Clients</span>
+            <span class="kpi-icon blue">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+              </svg>
+            </span>
+          </div>
           <strong class="kpi-value">{{ stats.totalClients || 0 }}</strong>
         </div>
+
         <div class="kpi-card">
-          <span class="kpi-label">Active Domains</span>
+          <div class="kpi-top">
+            <span class="kpi-label">Active Domains</span>
+            <span class="kpi-icon indigo">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/>
+              </svg>
+            </span>
+          </div>
           <strong class="kpi-value">{{ stats.activeDomains || 0 }}</strong>
         </div>
+
         <div class="kpi-card warn">
-          <span class="kpi-label">Expiring (30d)</span>
+          <div class="kpi-top">
+            <span class="kpi-label">Expiring (30d)</span>
+            <span class="kpi-icon amber">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+              </svg>
+            </span>
+          </div>
           <strong class="kpi-value">{{ stats.expiringSoonCount || 0 }}</strong>
         </div>
+
         <div class="kpi-card success">
-          <span class="kpi-label">Total Income</span>
+          <div class="kpi-top">
+            <span class="kpi-label">Total Income</span>
+            <span class="kpi-icon green">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </span>
+          </div>
           <strong class="kpi-value">₹{{ (stats.totalIncome || 0) | number }}</strong>
         </div>
       </div>
@@ -180,28 +227,36 @@
 
     <!-- CLIENTS TAB -->
     <section *ngIf="activeTab === 'clients'" class="section-stack">
-      <input
-        type="search"
-        class="search-input"
-        [(ngModel)]="clientSearch"
-        placeholder="Search clients by name, business, phone, email...">
+      <div class="search-wrap">
+        <svg class="search-wrap-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          type="search"
+          class="search-input with-icon"
+          [(ngModel)]="clientSearch"
+          placeholder="Search clients by name, business, phone, email...">
+      </div>
 
       <div class="empty-note" *ngIf="filteredClients.length === 0">No matching clients found.</div>
 
       <div class="record-card clickable" *ngFor="let c of filteredClients" (click)="openClientDetail(c)">
         <div class="record-top">
-          <div>
-            <strong>{{ c.name }}</strong>
-            <div class="sub" *ngIf="c.business_name">{{ c.business_name }}</div>
+          <div class="client-identity">
+            <div class="avatar-badge">{{ getInitials(c.name) }}</div>
+            <div>
+              <strong>{{ c.name }}</strong>
+              <div class="sub" *ngIf="c.business_name">{{ c.business_name }}</div>
+            </div>
           </div>
           <span class="pill">{{ c.domainCount || 0 }} domains</span>
         </div>
-        <div class="meta-line">
-          <span *ngIf="c.phone">{{ c.phone }}</span>
-          <span *ngIf="c.email">{{ c.email }}</span>
+        <div class="meta-line" *ngIf="c.phone || c.email">
+          <span class="meta-chip" *ngIf="c.phone">{{ c.phone }}</span>
+          <span class="meta-chip" *ngIf="c.email">{{ c.email }}</span>
         </div>
         <div class="record-footer">
-          <span class="sub">Paid: ₹{{ (c.totalPaid || 0) | number }}</span>
+          <span class="sub">Total Paid: <strong>₹{{ (c.totalPaid || 0) | number }}</strong></span>
           <span class="view-link">View details →</span>
         </div>
       </div>
@@ -232,9 +287,9 @@
           </span>
         </div>
         <div class="meta-line">
-          <span>Reg: {{ d.registration_date || 'N/A' }}</span>
-          <span>Exp: {{ d.expiry_date || 'N/A' }}</span>
-          <span>₹{{ d.total_amount | number }}</span>
+          <span class="meta-chip">Reg: {{ d.registration_date || 'N/A' }}</span>
+          <span class="meta-chip">Exp: {{ d.expiry_date || 'N/A' }}</span>
+          <span class="meta-chip strong">₹{{ d.total_amount | number }}</span>
         </div>
       </div>
     </section>
@@ -242,8 +297,11 @@
     <!-- INCOME TAB -->
     <section *ngIf="activeTab === 'income'" class="section-stack">
       <div class="summary-banner">
-        <span>Total Recorded Income</span>
-        <strong>₹{{ totalIncome | number }}</strong>
+        <div>
+          <div class="summary-sub">Total Recorded Revenue</div>
+          <strong>₹{{ totalIncome | number }}</strong>
+        </div>
+        <span class="summary-badge">{{ filteredIncome.length }} entries</span>
       </div>
 
       <div class="filter-pills">
@@ -261,9 +319,9 @@
             <strong>{{ inc.client_name }}</strong>
             <div class="sub">{{ inc.payment_date }} • {{ inc.payment_method }}</div>
           </div>
-          <strong class="amount-text">₹{{ inc.amount | number }}</strong>
+          <strong class="amount-text">+₹{{ inc.amount | number }}</strong>
         </div>
-        <div class="sub" *ngIf="inc.description" style="margin-top: 6px;">{{ inc.description }}</div>
+        <div class="sub" *ngIf="inc.description" style="margin-top: 8px;">{{ inc.description }}</div>
       </div>
     </section>
 
@@ -287,9 +345,9 @@
             </span>
           </div>
           <div class="meta-line">
-            <span>Issued: {{ inv.issue_date }}</span>
-            <span>Due: {{ inv.due_date || 'N/A' }}</span>
-            <strong>₹{{ inv.total | number }}</strong>
+            <span class="meta-chip">Issued: {{ inv.issue_date }}</span>
+            <span class="meta-chip">Due: {{ inv.due_date || 'N/A' }}</span>
+            <span class="meta-chip strong">₹{{ inv.total | number }}</span>
           </div>
         </div>
       </ng-container>
@@ -305,21 +363,64 @@
             <span class="pill">{{ l.status }}</span>
           </div>
           <div class="meta-line">
-            <span>Priority: {{ l.priority }}</span>
-            <span>Follow-up: {{ l.next_follow_up || 'None' }}</span>
+            <span class="meta-chip">Priority: {{ l.priority }}</span>
+            <span class="meta-chip">Follow-up: {{ l.next_follow_up || 'None' }}</span>
           </div>
         </div>
       </ng-container>
     </section>
   </main>
 
-  <!-- BOTTOM MOBILE NAVIGATION -->
+  <!-- BOTTOM MOBILE NAVIGATION WITH ICONS -->
   <nav class="bottom-nav">
-    <button [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">Overview</button>
-    <button [class.active]="activeTab === 'clients'" (click)="switchTab('clients')">Clients</button>
-    <button [class.active]="activeTab === 'domains'" (click)="switchTab('domains')">Domains</button>
-    <button [class.active]="activeTab === 'income'" (click)="switchTab('income')">Income</button>
-    <button [class.active]="activeTab === 'invoices'" (click)="switchTab('invoices')">Invoices</button>
+    <button [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">
+      <span class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/>
+          <rect width="7" height="9" x="14" y="10" rx="1"/><rect width="7" height="5" x="3" y="14" rx="1"/>
+        </svg>
+      </span>
+      <span>Overview</span>
+    </button>
+
+    <button [class.active]="activeTab === 'clients'" (click)="switchTab('clients')">
+      <span class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </span>
+      <span>Clients</span>
+    </button>
+
+    <button [class.active]="activeTab === 'domains'" (click)="switchTab('domains')">
+      <span class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+          <path d="M2 12h20"/>
+        </svg>
+      </span>
+      <span>Domains</span>
+    </button>
+
+    <button [class.active]="activeTab === 'income'" (click)="switchTab('income')">
+      <span class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </span>
+      <span>Income</span>
+    </button>
+
+    <button [class.active]="activeTab === 'invoices'" (click)="switchTab('invoices')">
+      <span class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+          <path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+        </svg>
+      </span>
+      <span>Invoices</span>
+    </button>
   </nav>
 </div>
 
@@ -331,7 +432,7 @@
         <h2>{{ selectedClientDetail.client.name }}</h2>
         <div class="sub">{{ selectedClientDetail.client.business_name }}</div>
       </div>
-      <button class="icon-btn" (click)="closeClientDetail()">Close</button>
+      <button class="header-icon-btn" (click)="closeClientDetail()">Close</button>
     </div>
 
     <div class="detail-body">

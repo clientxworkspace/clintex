@@ -1,6 +1,6 @@
 {
   "name": "clientx",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "main": "main.js",
   "scripts": {
     "ng": "ng",
@@ -60,7 +60,8 @@
       {
         "provider": "github",
         "owner": "clientxworkspace",
-        "repo": "clintex"
+        "repo": "clintex",
+        "releaseType": "release"
       }
     ],
     "files": [
