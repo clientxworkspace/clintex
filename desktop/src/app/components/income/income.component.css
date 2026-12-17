@@ -1,14 +1,13 @@
 .income-container {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
-/* Total Summary Card */
 .income-summary-card {
-  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-  border: 1px solid var(--border-light);
-  color: white;
+  background: linear-gradient(135deg, #0f172a 0%, #162447 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  color: #ffffff;
   border-radius: var(--radius);
   padding: 20px 24px;
   display: flex;
@@ -18,25 +17,24 @@
 }
 
 .summary-details h2 {
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
   margin-top: 4px;
-  color: white;
-  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
 .summary-details p {
   font-size: 13px;
-  color: var(--text-light-secondary);
+  color: #94a3b8;
 }
 
 .summary-filter-badge {
   background-color: var(--primary);
-  color: white;
-  padding: 6px 12px;
+  color: #ffffff;
+  padding: 6px 13px;
   font-weight: 600;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .table-header-actions {
@@ -49,80 +47,69 @@
 
 .filter-group-row {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
   flex-grow: 1;
-}
-
-.search-box-wrapper {
-  position: relative;
-  max-width: 320px;
-  width: 100%;
-}
-
-.search-icon-inside {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-dark-muted);
-  pointer-events: none;
-}
-
-.search-box-wrapper .form-control {
-  padding-left: 36px;
+  flex-wrap: wrap;
 }
 
 .select-filter {
-  max-width: 150px;
+  max-width: 170px;
 }
 
-/* Table customizations */
-.col-client-name {
-  font-weight: 600;
+.table-hint {
+  font-size: 12.5px;
+  color: var(--text-dark-muted);
+}
+
+.empty-table-illustration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  text-align: center;
+  gap: 8px;
+}
+
+.empty-table-illustration h4 {
   color: var(--text-dark);
+  font-size: 15px;
+  margin-top: 6px;
+}
+
+.empty-table-illustration p {
+  color: var(--text-dark-muted);
+  font-size: 13px;
+}
+
+.col-client-name {
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.date-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dark-secondary);
 }
 
 .col-amount {
   font-weight: 700;
   color: var(--text-dark);
-  font-size: 15px;
-}
-
-.col-desc {
-  font-size: 13px;
-  color: var(--text-dark-muted);
-  max-width: 300px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 14.5px;
 }
 
 .method-tag {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 999px;
 }
 
-.method-tag.upi {
-  background-color: rgba(59, 130, 246, 0.1);
-  color: #2563eb;
-}
-
-.method-tag.bank {
-  background-color: rgba(16, 185, 129, 0.1);
-  color: #059669;
-}
-
-.method-tag.cash {
-  background-color: rgba(245, 158, 11, 0.1);
-  color: #d97706;
-}
-
-.method-tag.others {
-  background-color: rgba(100, 116, 139, 0.1);
-  color: #475569;
-}
+.method-tag.upi { background-color: rgba(59, 130, 246, 0.14); color: #3b82f6; }
+.method-tag.bank { background-color: rgba(16, 185, 129, 0.14); color: #10b981; }
+.method-tag.cash { background-color: rgba(245, 158, 11, 0.14); color: #f59e0b; }
+.method-tag.others { background-color: rgba(148, 163, 184, 0.16); color: var(--text-dark-secondary); }

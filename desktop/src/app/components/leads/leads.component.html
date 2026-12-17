@@ -1,92 +1,86 @@
 <div class="leads-container">
-  <!-- Metric Statistics Row with SVG Sparklines -->
+  <!-- Metric Statistics Row -->
   <div class="stats-grid">
-    <!-- Card 1: Total Leads -->
     <div class="card-dark">
       <div class="stat-header">
+        <span class="stat-label">Total Leads</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="clients" [size]="20" color="#60a5fa"></app-icon>
+          <app-icon name="clients" [size]="18" color="#60a5fa"></app-icon>
         </div>
       </div>
       <div>
-        <p class="stat-label">Total Leads</p>
         <h2 class="stat-value">{{ totalLeads }}</h2>
       </div>
       <svg class="sparkline-svg" viewBox="0 0 100 30">
-        <path d="M0,25 Q15,5 30,20 T60,8 T90,22 T100,5" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"></path>
+        <path d="M0,25 Q15,5 30,20 T60,8 T90,22 T100,5"></path>
       </svg>
     </div>
 
-    <!-- Card 2: New Leads -->
     <div class="card-dark">
       <div class="stat-header">
+        <span class="stat-label">New Leads</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="star" [size]="20" color="#34d399"></app-icon>
+          <app-icon name="star" [size]="18" color="#34d399"></app-icon>
         </div>
       </div>
       <div>
-        <p class="stat-label">New Leads</p>
         <h2 class="stat-value">{{ newLeads }}</h2>
       </div>
-      <svg class="sparkline-svg" viewBox="0 0 100 30">
-        <path d="M0,20 Q20,25 40,10 T80,18 T100,5" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"></path>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #34d399;">
+        <path d="M0,20 Q20,25 40,10 T80,18 T100,5"></path>
       </svg>
     </div>
 
-    <!-- Card 3: In Progress -->
     <div class="card-dark">
       <div class="stat-header">
+        <span class="stat-label">In Progress</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="calendar" [size]="20" color="#fbbf24"></app-icon>
+          <app-icon name="calendar" [size]="18" color="#fbbf24"></app-icon>
         </div>
       </div>
       <div>
-        <p class="stat-label">In Progress</p>
         <h2 class="stat-value">{{ inProgressLeads }}</h2>
       </div>
-      <svg class="sparkline-svg" viewBox="0 0 100 30">
-        <path d="M0,25 Q15,10 30,24 T70,12 T100,18" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"></path>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #fbbf24;">
+        <path d="M0,25 Q15,10 30,24 T70,12 T100,18"></path>
       </svg>
     </div>
 
-    <!-- Card 4: Converted -->
     <div class="card-dark">
       <div class="stat-header">
+        <span class="stat-label">Converted</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="income" [size]="20" color="#60a5fa"></app-icon>
+          <app-icon name="income" [size]="18" color="#60a5fa"></app-icon>
         </div>
       </div>
       <div>
-        <p class="stat-label">Converted</p>
         <h2 class="stat-value">{{ convertedLeads }}</h2>
       </div>
       <svg class="sparkline-svg" viewBox="0 0 100 30">
-        <path d="M0,28 Q25,20 50,15 T85,5 T100,8" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"></path>
+        <path d="M0,28 Q25,20 50,15 T85,5 T100,8"></path>
       </svg>
     </div>
 
-    <!-- Card 5: Lost Leads -->
     <div class="card-dark">
       <div class="stat-header">
+        <span class="stat-label">Lost Leads</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="trash" [size]="20" color="#f87171"></app-icon>
+          <app-icon name="trash" [size]="18" color="#f87171"></app-icon>
         </div>
       </div>
       <div>
-        <p class="stat-label">Lost Leads</p>
         <h2 class="stat-value">{{ lostLeads }}</h2>
       </div>
-      <svg class="sparkline-svg" viewBox="0 0 100 30">
-        <path d="M0,10 Q20,15 40,25 T80,10 T100,28" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round"></path>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #f87171;">
+        <path d="M0,10 Q20,15 40,25 T80,10 T100,28"></path>
       </svg>
     </div>
   </div>
 
-  <!-- Primary Filter Bar (no search bar per user request) -->
+  <!-- Primary Filter Bar -->
   <div class="lead-filters-card">
     <div class="lead-filters-grid" style="justify-content: space-between;">
-      <div style="display: flex; gap: 12px; align-items: center; flex: 1;">
-        <!-- Source Select -->
+      <div style="display: flex; gap: 12px; align-items: center; flex: 1; flex-wrap: wrap;">
         <div class="filter-group select-narrow" style="max-width: 180px; flex: 1;">
           <select class="filter-control-select" [(ngModel)]="sourceFilter" (change)="applyFilters()">
             <option value="All">All Source</option>
@@ -98,7 +92,6 @@
           </select>
         </div>
 
-        <!-- Priority Select -->
         <div class="filter-group select-narrow" style="max-width: 180px; flex: 1;">
           <select class="filter-control-select" [(ngModel)]="priorityFilter" (change)="applyFilters()">
             <option value="All">All Priority</option>
@@ -108,24 +101,22 @@
           </select>
         </div>
 
-        <button class="btn btn-secondary filter-badge-btn" (click)="resetFilters()">
-          <app-icon name="settings" [size]="13"></app-icon>
+        <button type="button" class="btn btn-secondary filter-badge-btn" (click)="resetFilters()">
+          <app-icon name="refresh" [size]="13"></app-icon>
           <span>Reset Filters</span>
         </button>
       </div>
 
       <div class="filter-actions-group">
-        <!-- Grid/List View Toggles -->
         <div class="toggle-view-buttons">
-          <button class="view-btn" [class.active]="isGridView" (click)="isGridView = true" title="Grid View">
+          <button type="button" class="view-btn" [class.active]="isGridView" (click)="isGridView = true" title="Grid View">
             <app-icon name="dashboard" [size]="14"></app-icon>
           </button>
-          <button class="view-btn" [class.active]="!isGridView" (click)="isGridView = false" title="List View">
+          <button type="button" class="view-btn" [class.active]="!isGridView" (click)="isGridView = false" title="List View">
             <app-icon name="invoices" [size]="14"></app-icon>
           </button>
         </div>
 
-        <!-- Sorting -->
         <select class="filter-control-select sort-select" [(ngModel)]="sortBy" (change)="applyFilters()">
           <option value="recent">Sort: Recent</option>
           <option value="name">Sort: Name</option>
@@ -135,45 +126,44 @@
     </div>
   </div>
 
-  <!-- Horizontal Status Pills Selection Bar with Add New Lead button on the right -->
-  <div class="status-tab-row-container" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 12px;">
-    <div class="status-tab-bar" style="margin-bottom: 0;">
-      <button class="status-tab-pill" [class.active]="statusFilter === 'All'" (click)="setStatusFilter('All')">
+  <!-- Horizontal Status Pills + Add New Lead -->
+  <div class="status-tab-row-container">
+    <div class="status-tab-bar">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'All'" (click)="setStatusFilter('All')">
         All <span class="tab-count">{{ getLeadCount('All') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'New'" (click)="setStatusFilter('New')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'New'" (click)="setStatusFilter('New')">
         New <span class="tab-count">{{ getLeadCount('New') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'In Progress'" (click)="setStatusFilter('In Progress')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'In Progress'" (click)="setStatusFilter('In Progress')">
         In Progress <span class="tab-count">{{ getLeadCount('In Progress') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'Contacted'" (click)="setStatusFilter('Contacted')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'Contacted'" (click)="setStatusFilter('Contacted')">
         Contacted <span class="tab-count">{{ getLeadCount('Contacted') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'Proposal Sent'" (click)="setStatusFilter('Proposal Sent')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'Proposal Sent'" (click)="setStatusFilter('Proposal Sent')">
         Proposal <span class="tab-count">{{ getLeadCount('Proposal Sent') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'Converted'" (click)="setStatusFilter('Converted')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'Converted'" (click)="setStatusFilter('Converted')">
         Converted <span class="tab-count">{{ getLeadCount('Converted') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'Lost'" (click)="setStatusFilter('Lost')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'Lost'" (click)="setStatusFilter('Lost')">
         Lost <span class="tab-count">{{ getLeadCount('Lost') }}</span>
       </button>
-      <button class="status-tab-pill" [class.active]="statusFilter === 'Completed'" (click)="setStatusFilter('Completed')">
+      <button type="button" class="status-tab-pill" [class.active]="statusFilter === 'Completed'" (click)="setStatusFilter('Completed')">
         Completed <span class="tab-count">{{ getLeadCount('Completed') }}</span>
       </button>
     </div>
-    <button class="btn btn-primary" (click)="openAddModal()" style="border-radius: 8px; font-weight: 600; padding: 10px 18px; display: flex; align-items: center; gap: 8px;">
+    <button type="button" class="btn btn-primary" (click)="openAddModal()">
       <app-icon name="plus" [size]="14" color="white"></app-icon>
       Add New Lead
     </button>
   </div>
 
-  <!-- MAIN LEADS CONTENT (GRID CARD REDESIGN) -->
+  <!-- GRID VIEW (Clickable Cards) -->
   <div *ngIf="isGridView; else listViewTemplate">
     <div class="leads-cards-grid" *ngIf="filteredLeads.length > 0">
-      <div class="lead-card" *ngFor="let lead of filteredLeads">
-        <!-- Card Header: Initials, Name, Status Pill and Actions dots -->
+      <div class="lead-card clickable-card" *ngFor="let lead of filteredLeads" (click)="openLeadDetail(lead)">
         <div class="lead-card-header">
           <div class="lead-card-info">
             <div class="lead-monogram-circle" [ngStyle]="{'background-color': getMonogramColor(lead.name), 'color': getMonogramTextColor(lead.name)}">
@@ -195,20 +185,17 @@
               </div>
             </div>
           </div>
-          <!-- Menu actions cell -->
-          <div class="lead-card-actions">
-            <button class="card-action-btn-trigger" (click)="openEditModal(lead)" title="Edit Lead">
+          <div class="lead-card-actions" (click)="$event.stopPropagation()">
+            <button type="button" class="card-action-btn-trigger" (click)="openEditModal(lead)" title="Edit Lead">
               <app-icon name="edit" [size]="13"></app-icon>
             </button>
-            <button class="card-action-btn-trigger delete" (click)="deleteLead(lead.id, lead.name)" title="Delete Lead">
+            <button type="button" class="card-action-btn-trigger delete" (click)="deleteLead(lead.id, lead.name)" title="Delete Lead">
               <app-icon name="trash" [size]="13"></app-icon>
             </button>
           </div>
         </div>
 
-        <!-- Card Body details (source, phone, email) -->
         <div class="lead-card-body">
-          <!-- Lead Source Tag -->
           <div class="lead-card-detail-item">
             <span class="source-tag" [ngClass]="{
               'source-website': lead.source === 'Website',
@@ -218,55 +205,40 @@
               'source-email': lead.source === 'Email Campaign'
             }">{{ lead.source }}</span>
           </div>
-
-          <!-- Phone contact -->
           <div class="lead-card-detail-item">
             <app-icon name="phone" [size]="12" color="var(--text-dark-muted)"></app-icon>
-            <span>{{ lead.phone || '-' }}</span>
+            <span>{{ lead.phone || '—' }}</span>
           </div>
-
-          <!-- Email address -->
           <div class="lead-card-detail-item">
             <app-icon name="mail" [size]="12" color="var(--text-dark-muted)"></app-icon>
-            <span>{{ lead.email || '-' }}</span>
-          </div>
-
-          <!-- Notes preview -->
-          <div class="lead-card-detail-item" style="margin-top: 4px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 11.5px; color: var(--text-dark-muted);" *ngIf="lead.notes">
-            <i>Note: {{ lead.notes }}</i>
+            <span>{{ lead.email || '—' }}</span>
           </div>
         </div>
 
-        <!-- Card Footer: different layout for Converted/Lost leads -->
         <div class="lead-card-footer" [ngClass]="{
           'footer-converted': lead.status === 'Converted' || lead.status === 'Completed',
           'footer-lost': lead.status === 'Lost'
         }">
-          <!-- Converted state -->
           <div *ngIf="lead.status === 'Converted'" class="status-banner converted-banner">
-            <app-icon name="income" [size]="13" color="#16a34a"></app-icon>
+            <app-icon name="income" [size]="13" color="#10b981"></app-icon>
             <span>Converted on {{ getDaysAgoString(lead.next_follow_up) }}</span>
           </div>
 
-          <!-- Completed project state -->
-          <div *ngIf="lead.status === 'Completed'" class="status-banner converted-banner" style="background-color: rgba(37,99,235,0.06); border-color: rgba(37,99,235,0.1); color: #2563eb;">
-            <app-icon name="dashboard" [size]="13" color="#2563eb"></app-icon>
+          <div *ngIf="lead.status === 'Completed'" class="status-banner converted-banner" style="color: #3b82f6;">
+            <app-icon name="dashboard" [size]="13" color="#3b82f6"></app-icon>
             <span>Project Complete</span>
           </div>
 
-          <!-- Lost state -->
           <div *ngIf="lead.status === 'Lost'" class="status-banner lost-banner">
-            <app-icon name="trash" [size]="13" color="#dc2626"></app-icon>
+            <app-icon name="trash" [size]="13" color="#ef4444"></app-icon>
             <span>Lost on {{ getDaysAgoString(lead.next_follow_up) }}</span>
           </div>
 
-          <!-- Active states (calendar follow up date display) -->
           <div *ngIf="lead.status !== 'Converted' && lead.status !== 'Lost' && lead.status !== 'Completed'" class="active-footer-layout">
             <div style="display: flex; align-items: center; gap: 6px;">
               <app-icon name="calendar" [size]="13" color="var(--text-dark-muted)"></app-icon>
               <span class="timeline-date-text">{{ formatTimelineDate(lead.next_follow_up) }}</span>
             </div>
-            <!-- Priority Indicator -->
             <span class="priority-badge" [ngClass]="{
               'prio-high': lead.priority === 'High',
               'prio-medium': lead.priority === 'Medium',
@@ -277,91 +249,74 @@
       </div>
     </div>
 
-    <!-- Empty Grid state -->
     <div class="card empty-grid-card" *ngIf="filteredLeads.length === 0">
-      <app-icon name="user" [size]="36" color="rgba(0,0,0,0.1)"></app-icon>
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="24" r="10" stroke="#3b82f6" stroke-width="2.2"/>
+        <path d="M16 50C16 41.1634 23.1634 34 32 34C40.8366 34 48 41.1634 48 50" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
       <h3>No leads found</h3>
       <p>Try modifying your filters or add a new lead to get started.</p>
     </div>
   </div>
 
-  <!-- LIST VIEW TEMPLATE (shows: client name, business, contact info, status, priority, Next Follow Up) -->
+  <!-- 4-COLUMN CLICKABLE LIST VIEW -->
   <ng-template #listViewTemplate>
-    <div class="card" style="padding: 0; overflow: hidden; border: 1px solid var(--border);">
+    <div class="card" style="padding: 0; overflow: hidden;">
       <div class="table-container" style="margin: 0;">
-        <table class="custom-table">
+        <div *ngIf="filteredLeads.length === 0" class="empty-grid-card" style="border: none;">
+          <h3>No leads found</h3>
+          <p>Try modifying your filters or add a new lead.</p>
+        </div>
+        <table class="custom-table" *ngIf="filteredLeads.length > 0">
           <thead>
             <tr>
-              <th>Client Name</th>
+              <th>Lead / Client</th>
               <th>Business</th>
-              <th>Contact Info</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>Next Follow Up</th>
-              <th style="width: 100px; text-align: center;">Actions</th>
+              <th>Status & Priority</th>
+              <th>Next Follow-Up</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let lead of filteredLeads">
+            <tr *ngFor="let lead of filteredLeads" class="clickable-row" (click)="openLeadDetail(lead)">
               <td>
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <div class="lead-monogram-circle" [ngStyle]="{'background-color': getMonogramColor(lead.name), 'color': getMonogramTextColor(lead.name)}">
                     {{ getInitials(lead.name) }}
                   </div>
-                  <div class="lead-name-text" style="font-weight: 600;">{{ lead.name || 'Unknown' }}</div>
+                  <div style="font-weight: 700; color: var(--text-dark);">{{ lead.name || 'Unknown' }}</div>
                 </div>
               </td>
               <td>
-                <div style="display: flex; align-items: center; gap: 8px;" *ngIf="lead.business_name">
-                  <app-icon name="briefcase" [size]="14" color="var(--text-dark-secondary)"></app-icon>
-                  <span class="col-business">{{ lead.business_name }}</span>
+                <span class="col-business">{{ lead.business_name || 'Independent' }}</span>
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <span class="status-pill status-mini" [ngClass]="{
+                    'status-new': lead.status === 'New',
+                    'status-contacted': lead.status === 'Contacted',
+                    'status-inprogress': lead.status === 'In Progress',
+                    'status-followup': lead.status === 'Follow Up',
+                    'status-proposal': lead.status === 'Proposal Sent',
+                    'status-converted': lead.status === 'Converted',
+                    'status-lost': lead.status === 'Lost',
+                    'status-completed': lead.status === 'Completed'
+                  }">{{ lead.status }}</span>
+                  <span class="priority-badge" [ngClass]="{
+                    'prio-high': lead.priority === 'High',
+                    'prio-medium': lead.priority === 'Medium',
+                    'prio-low': lead.priority === 'Low'
+                  }">{{ lead.priority }}</span>
                 </div>
-                <span *ngIf="!lead.business_name">-</span>
               </td>
               <td>
-                <div class="lead-contact-phone" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-dark-secondary); margin-bottom: 4px;">
-                  <app-icon name="phone" [size]="12" color="var(--text-dark-muted)"></app-icon>
-                  <span>{{ lead.phone || '-' }}</span>
-                </div>
-                <div class="lead-subtext" style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dark-muted);">
-                  <app-icon name="mail" [size]="12" color="var(--text-dark-muted)"></app-icon>
-                  <span>{{ lead.email || '-' }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="status-pill status-mini" [ngClass]="{
-                  'status-new': lead.status === 'New',
-                  'status-contacted': lead.status === 'Contacted',
-                  'status-inprogress': lead.status === 'In Progress',
-                  'status-followup': lead.status === 'Follow Up',
-                  'status-proposal': lead.status === 'Proposal Sent',
-                  'status-converted': lead.status === 'Converted',
-                  'status-lost': lead.status === 'Lost',
-                  'status-completed': lead.status === 'Completed'
-                }">{{ lead.status }}</span>
-              </td>
-              <td>
-                <span class="priority-label" [ngClass]="{
-                  'prio-high': lead.priority === 'High',
-                  'prio-medium': lead.priority === 'Medium',
-                  'prio-low': lead.priority === 'Low'
-                }">{{ lead.priority }}</span>
-              </td>
-              <td>
-                <div style="display: flex; align-items: center; gap: 6px;" *ngIf="lead.next_follow_up && lead.status !== 'Converted' && lead.status !== 'Lost' && lead.status !== 'Completed'">
-                  <app-icon name="calendar" [size]="14" color="var(--primary)"></app-icon>
-                  <span class="timeline-date-text">{{ formatTimelineDate(lead.next_follow_up) }}</span>
-                </div>
-                <span *ngIf="!lead.next_follow_up || lead.status === 'Converted' || lead.status === 'Lost' || lead.status === 'Completed'">—</span>
-              </td>
-              <td>
-                <div class="actions-cell" style="justify-content: center;">
-                  <button class="icon-btn icon-btn-edit" (click)="openEditModal(lead)" title="Edit Lead">
-                    <app-icon name="edit" [size]="14"></app-icon>
-                  </button>
-                  <button class="icon-btn icon-btn-delete" (click)="deleteLead(lead.id, lead.name)" title="Delete Lead">
-                    <app-icon name="trash" [size]="14"></app-icon>
-                  </button>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                  <span class="timeline-date-text">
+                    {{ (lead.next_follow_up && lead.status !== 'Converted' && lead.status !== 'Lost' && lead.status !== 'Completed') ? formatTimelineDate(lead.next_follow_up) : '—' }}
+                  </span>
+                  <span class="row-open-hint">
+                    <span>Details</span>
+                    <app-icon name="arrow-right" [size]="13"></app-icon>
+                  </span>
                 </div>
               </td>
             </tr>
@@ -371,25 +326,16 @@
     </div>
   </ng-template>
 
-  <!-- Load More Leads (Pagination visual) -->
-  <div class="load-more-leads-box" *ngIf="filteredLeads.length > 0">
-    <button class="btn btn-secondary load-more-btn">
-      <span>Load More Leads</span>
-      <app-icon name="chevron-right" [size]="10" style="transform: rotate(90deg); margin-left: 4px;"></app-icon>
-    </button>
-  </div>
-
-  <!-- Add/Edit Lead Modal (Step Wizard matching Mockup Layout) -->
-  <div class="modal-backdrop" *ngIf="showModal">
-    <div class="modal-content">
-      <!-- Modal Header (matches mockup design) -->
+  <!-- Add/Edit Lead Modal -->
+  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
       <div class="modal-header" style="border-bottom: none; padding-bottom: 8px;">
         <div style="display: flex; align-items: center; gap: 14px;">
-          <div style="width: 44px; height: 44px; border-radius: 50%; background-color: #eff6ff; display: flex; align-items: center; justify-content: center; color: #2563eb;">
-            <app-icon name="user" [size]="20" color="#2563eb"></app-icon>
+          <div class="modal-icon-circle">
+            <app-icon name="user" [size]="20" color="var(--primary)"></app-icon>
           </div>
           <div>
-            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-dark); margin: 0;">
+            <h3 style="font-size: 16px; font-weight: 700; margin: 0;">
               {{ isEditMode ? 'Edit Lead Details' : 'Add New Lead' }}
             </h3>
             <p style="font-size: 12px; color: var(--text-dark-muted); margin: 2px 0 0 0;">
@@ -397,14 +343,14 @@
             </p>
           </div>
         </div>
-        <button class="close-btn" (click)="closeModal()">×</button>
+        <button type="button" class="close-btn" (click)="closeModal()">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
       </div>
 
-      <!-- Modal Body -->
       <div class="modal-body" style="padding-top: 10px;">
-        <!-- STEP 1: Client Fields (matching mockup layout) -->
+        <!-- STEP 1: Client Fields (Always editable, fixed [ngValue]="undefined") -->
         <div *ngIf="currentStep === 1">
-          <!-- Client Link Dropdown (only on Add Mode) -->
           <div class="form-group" *ngIf="!isEditMode">
             <label>Link to Existing Client (Optional)</label>
             <div class="input-with-icon-wrapper">
@@ -412,48 +358,44 @@
                 <app-icon name="user" [size]="16"></app-icon>
               </span>
               <select class="form-control" [(ngModel)]="selectedClientId" name="selectedClientId" (change)="onClientSelectChange()">
-                <option [value]="undefined">-- Create New Client --</option>
-                <option *ngFor="let c of clients" [value]="c.id">{{ c.name }} ({{ c.business_name || 'Individual' }})</option>
+                <option [ngValue]="undefined">-- Create New Client --</option>
+                <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.name }} ({{ c.business_name || 'Individual' }})</option>
               </select>
             </div>
           </div>
 
-          <!-- Name / Profession -->
           <div class="form-group">
             <label>Name / Profession *</label>
             <div class="input-with-icon-wrapper">
               <span class="input-icon-inside">
                 <app-icon name="user" [size]="16"></app-icon>
               </span>
-              <input 
-                type="text" 
-                class="form-control" 
-                [(ngModel)]="clientFields.name" 
-                name="name" 
-                required 
-                [disabled]="selectedClientId !== undefined"
+              <input
+                #firstLeadInput
+                type="text"
+                class="form-control"
+                [(ngModel)]="clientFields.name"
+                name="name"
+                required
                 placeholder="Enter name or profession">
             </div>
           </div>
 
-          <!-- Business -->
           <div class="form-group">
             <label>Business</label>
             <div class="input-with-icon-wrapper">
               <span class="input-icon-inside">
                 <app-icon name="briefcase" [size]="16"></app-icon>
               </span>
-              <input 
-                type="text" 
-                class="form-control" 
-                [(ngModel)]="clientFields.business_name" 
-                name="business_name" 
-                [disabled]="selectedClientId !== undefined"
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="clientFields.business_name"
+                name="business_name"
                 placeholder="Enter business name">
             </div>
           </div>
 
-          <!-- Contact & Mail Row -->
           <div class="form-row">
             <div class="form-group">
               <label>Contact</label>
@@ -461,12 +403,11 @@
                 <span class="input-icon-inside">
                   <app-icon name="phone" [size]="16"></app-icon>
                 </span>
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  [(ngModel)]="clientFields.phone" 
-                  name="phone" 
-                  [disabled]="selectedClientId !== undefined"
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="clientFields.phone"
+                  name="phone"
                   placeholder="Enter phone number">
               </div>
             </div>
@@ -476,46 +417,40 @@
                 <span class="input-icon-inside">
                   <app-icon name="mail" [size]="16"></app-icon>
                 </span>
-                <input 
-                  type="email" 
-                  class="form-control" 
-                  [(ngModel)]="clientFields.email" 
-                  name="email" 
-                  [disabled]="selectedClientId !== undefined"
+                <input
+                  type="email"
+                  class="form-control"
+                  [(ngModel)]="clientFields.email"
+                  name="email"
                   placeholder="Enter email address">
               </div>
             </div>
           </div>
 
-          <!-- Note -->
           <div class="form-group">
             <label>Note</label>
             <div class="textarea-with-icon-wrapper">
               <span class="textarea-icon-inside">
                 <app-icon name="edit" [size]="16"></app-icon>
               </span>
-              <textarea 
-                class="form-control" 
-                [(ngModel)]="clientFields.notes" 
-                name="notes" 
-                rows="4" 
-                maxlength="500" 
-                [disabled]="selectedClientId !== undefined"
+              <textarea
+                class="form-control"
+                [(ngModel)]="clientFields.notes"
+                name="notes"
+                rows="4"
+                maxlength="500"
                 placeholder="Add any notes about this lead..."></textarea>
             </div>
-            <div style="font-size: 11px; color: #94a3b8; text-align: right; margin-top: 4px;">
-              {{ clientFields.notes?.length || 0 }}/500
+            <div style="font-size: 11px; color: var(--text-dark-muted); text-align: right; margin-top: 4px;">
+              {{ (clientFields.notes || '').length }}/500
             </div>
           </div>
         </div>
 
         <!-- STEP 2: Lead Fields -->
-        <div *ngIf="currentStep === 2" style="animation: fadeIn 0.2s ease-out;">
-          <h4 style="font-size: 13px; font-weight: 700; color: var(--primary); margin: 0 0 16px 0; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--border);">
-            🎯 Project Opportunity Details (Step 2 of 2)
-          </h4>
+        <div *ngIf="currentStep === 2">
+          <h4 class="step-heading">Project Opportunity Details (Step 2 of 2)</h4>
 
-          <!-- Lead Source -->
           <div class="form-group">
             <label>Lead Source</label>
             <div class="input-with-icon-wrapper">
@@ -532,7 +467,6 @@
             </div>
           </div>
 
-          <!-- Status & Priority Row -->
           <div class="form-row">
             <div class="form-group">
               <label>Lead Status</label>
@@ -567,7 +501,6 @@
             </div>
           </div>
 
-          <!-- Next Follow Up Date -->
           <div class="form-group">
             <label>Next Follow Up / Action Date</label>
             <div class="input-with-icon-wrapper">
@@ -580,24 +513,11 @@
         </div>
       </div>
 
-      <!-- Modal Footer -->
       <div class="modal-footer" style="border-top: none; padding-top: 8px;">
-        <button class="btn btn-secondary" style="border-radius: 8px; font-weight: 600; padding: 10px 20px;" *ngIf="currentStep === 1" (click)="closeModal()">Cancel</button>
-        <button class="btn btn-secondary" style="border-radius: 8px; font-weight: 600; padding: 10px 20px;" *ngIf="currentStep === 2" (click)="prevStep()">Back</button>
-        
-        <button 
-          class="btn btn-primary" 
-          style="border-radius: 8px; font-weight: 600; padding: 10px 24px;" 
-          *ngIf="currentStep === 1" 
-          (click)="nextStep()">
-          Next
-        </button>
-        
-        <button 
-          class="btn btn-primary" 
-          style="border-radius: 8px; font-weight: 600; padding: 10px 24px; background-color: #2563eb;" 
-          *ngIf="currentStep === 2" 
-          (click)="saveLead()">
+        <button type="button" class="btn btn-secondary" *ngIf="currentStep === 1" (click)="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-secondary" *ngIf="currentStep === 2" (click)="prevStep()">Back</button>
+        <button type="button" class="btn btn-primary" *ngIf="currentStep === 1" (click)="nextStep()">Next</button>
+        <button type="button" class="btn btn-primary" *ngIf="currentStep === 2" (click)="saveLead()">
           {{ isEditMode ? 'Update Lead' : 'Add Lead' }}
         </button>
       </div>

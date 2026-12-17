@@ -1,10 +1,16 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { DatabaseService } from '../../services/database.service';
+import {
+  DatabaseService,
+  DatabaseStats,
+  PendingQueueItem,
+  SyncHistoryEntry
+} from '../../services/database.service';
 import { CloudSyncService, CloudSyncStatus } from '../../services/cloud-sync.service';
 import { BackupService } from '../../services/backup.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -14,12 +20,25 @@ import { IconComponent } from '../icon/icon.component';
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.css'
 })
-export class SettingsComponent implements OnInit, OnDestroy {
+export class SettingsComponent implements OnInit, OnDestroy, OnChanges {
+  @Input() logSearchQuery = '';
+
   dbStatus: 'Connected' | 'Disconnected' | 'Testing...' = 'Testing...';
-  dbPath: string = '%APPDATA%/ClientX/clientx.db';
+  dbPath = '%APPDATA%/ClientX/clientx.db';
   appVersion = '1.0.0';
   updateCheckMsg = '';
   checkingUpdates = false;
+
+  // Live Stats, Queue & History
+  stats: DatabaseStats = {
+    totalRecords: 0,
+    syncedRecords: 0,
+    pendingRecords: 0,
+    counts: { clients: 0, domains: 0, income: 0, invoices: 0, leads: 0 }
+  };
+  pendingItems: PendingQueueItem[] = [];
+  syncHistory: SyncHistoryEntry[] = [];
+  filteredHistory: SyncHistoryEntry[] = [];
 
   // Cloud Sync Form & Status
   cloudStatus!: CloudSyncStatus;
@@ -28,22 +47,22 @@ export class SettingsComponent implements OnInit, OnDestroy {
   loginPassword = '';
   autoSyncEnabled = true;
   cloudAuthLoading = false;
-  cloudFeedback = '';
-  cloudError = '';
+  showUtilitiesDrawer = false;
+  showEncryptionOptions = false;
 
   // Export / Import state
   backupEncryptionPassword = '';
   importDecryptionPassword = '';
   backupBusy = false;
-  backupFeedback = '';
-  backupError = '';
+  isDragOver = false;
 
-  private sub?: Subscription;
+  private subs: Subscription[] = [];
 
   constructor(
     private db: DatabaseService,
     public cloudSync: CloudSyncService,
-    private backupService: BackupService
+    private backupService: BackupService,
+    private ui: UiFeedbackService
   ) {
     this.cloudStatus = this.cloudSync.status$.value;
   }
@@ -55,14 +74,83 @@ export class SettingsComponent implements OnInit, OnDestroy {
     if (window.electronAPI?.getAppVersion) {
       this.appVersion = await window.electronAPI.getAppVersion().catch(() => '1.0.0');
     }
-    this.sub = this.cloudSync.status$.subscribe((status) => {
-      this.cloudStatus = status;
-    });
-    this.testConnection();
+
+    this.subs.push(
+      this.cloudSync.status$.subscribe((status) => {
+        this.cloudStatus = status;
+        this.refreshAll();
+      }),
+      this.db.localChange$.subscribe(() => this.refreshAll()),
+      this.db.dataRefreshed$.subscribe(() => this.refreshAll())
+    );
+
+    await this.testConnection();
+    await this.refreshAll();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['logSearchQuery']) {
+      this.filterHistory();
+    }
   }
 
   ngOnDestroy() {
-    this.sub?.unsubscribe();
+    this.subs.forEach((s) => s.unsubscribe());
+  }
+
+  async refreshAll() {
+    try {
+      const [stats, pending, history] = await Promise.all([
+        this.db.getDatabaseStats(),
+        this.db.getPendingRecordsDetail(),
+        this.db.getSyncHistory()
+      ]);
+      this.stats = stats;
+      this.pendingItems = pending;
+      this.syncHistory = history;
+      this.filterHistory();
+    } catch (err) {
+      console.error('Error loading backup metrics:', err);
+    }
+  }
+
+  filterHistory() {
+    const q = (this.logSearchQuery || '').trim().toLowerCase();
+    if (!q) {
+      this.filteredHistory = [...this.syncHistory];
+      return;
+    }
+    this.filteredHistory = this.syncHistory.filter(
+      (h) =>
+        h.direction.toLowerCase().includes(q) ||
+        h.recordType.toLowerCase().includes(q) ||
+        h.status.toLowerCase().includes(q) ||
+        (h.message && h.message.toLowerCase().includes(q))
+    );
+  }
+
+  getEstimatedSizeLabel(): string {
+    const kb = Math.max(24, Math.round(this.stats.totalRecords * 1.8));
+    if (kb >= 1024) {
+      return `${(kb / 1024).toFixed(1)} MB`;
+    }
+    return `${kb} KB`;
+  }
+
+  getRelativeLastSync(): string {
+    if (!this.cloudStatus?.lastSyncAt) return 'Not synced yet';
+    const diffMs = Date.now() - new Date(this.cloudStatus.lastSyncAt).getTime();
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return 'Synced just now';
+    if (mins < 60) return `Synced ${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `Synced ${hrs}h ago`;
+    return `Synced ${Math.floor(hrs / 24)}d ago`;
+  }
+
+  shortUuid(uuid: string): string {
+    if (!uuid) return '—';
+    return uuid.length > 13 ? `${uuid.slice(0, 8)}-${uuid.slice(-4)}` : uuid;
   }
 
   async testConnection() {
@@ -79,6 +167,7 @@ export class SettingsComponent implements OnInit, OnDestroy {
   async checkForAppUpdates() {
     if (!window.electronAPI?.checkForUpdates) {
       this.updateCheckMsg = 'Auto-update runs in the installed Windows app.';
+      this.ui.toast(this.updateCheckMsg, 'info');
       return;
     }
     this.checkingUpdates = true;
@@ -90,10 +179,11 @@ export class SettingsComponent implements OnInit, OnDestroy {
       } else if (res.error) {
         this.updateCheckMsg = `Update check error: ${res.error}`;
       } else if (res.version && res.version !== this.appVersion) {
-        this.updateCheckMsg = `Update v${res.version} found! Check the update window.`;
+        this.updateCheckMsg = `Update v${res.version} found!`;
       } else {
         this.updateCheckMsg = `You are on the latest version (v${this.appVersion}).`;
       }
+      this.ui.toast(this.updateCheckMsg, 'info');
     } finally {
       this.checkingUpdates = false;
     }
@@ -102,19 +192,21 @@ export class SettingsComponent implements OnInit, OnDestroy {
   // --- CLOUD SYNC ACTIONS ---
   saveApiUrl() {
     this.cloudSync.setApiBaseUrl(this.apiUrlInput);
-    this.cloudFeedback = `Backend API URL saved: ${this.cloudSync.getApiBaseUrl()}`;
-    this.cloudError = '';
+    this.ui.toast(`Backend API URL saved: ${this.cloudSync.getApiBaseUrl()}`, 'success');
   }
 
   onAutoSyncToggle() {
     this.cloudSync.setAutoSyncEnabled(this.autoSyncEnabled);
+    this.ui.toast(
+      this.autoSyncEnabled ? 'Auto-Sync enabled' : 'Auto-Sync paused',
+      'info',
+      2200
+    );
   }
 
   async signInToCloud() {
-    this.cloudError = '';
-    this.cloudFeedback = '';
     if (!this.loginEmail.trim() || !this.loginPassword) {
-      this.cloudError = 'Please enter both email and password.';
+      this.ui.toast('Please enter both email and password.', 'warning');
       return;
     }
 
@@ -122,9 +214,10 @@ export class SettingsComponent implements OnInit, OnDestroy {
     try {
       await this.cloudSync.login(this.loginEmail.trim(), this.loginPassword, this.apiUrlInput);
       this.loginPassword = '';
-      this.cloudFeedback = 'Signed in and initial cloud sync completed.';
+      this.ui.toast('Connected to MongoDB Atlas and synced!', 'success');
+      await this.refreshAll();
     } catch (err: any) {
-      this.cloudError = err.message || 'Sign in failed.';
+      this.ui.toast(err.message || 'Sign in failed.', 'error');
     } finally {
       this.cloudAuthLoading = false;
     }
@@ -132,79 +225,114 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   signOutCloud() {
     this.cloudSync.logout();
-    this.cloudFeedback = 'Signed out of cloud account.';
-    this.cloudError = '';
+    this.ui.toast('Signed out of cloud account.', 'info');
   }
 
   async manualSync(forceFull = false) {
-    this.cloudError = '';
-    this.cloudFeedback = '';
+    if (!this.cloudStatus.isAuthenticated) {
+      this.showUtilitiesDrawer = true;
+      this.ui.toast('Sign in to your Cloud Account below to sync with MongoDB Atlas.', 'info');
+      return;
+    }
     if (forceFull) {
       await this.db.markAllPending();
     }
     const res = await this.cloudSync.syncNow(forceFull);
     if (this.cloudStatus.state === 'error') {
-      this.cloudError = res.message;
+      this.ui.toast(res.message, 'error');
     } else {
-      this.cloudFeedback = res.message;
+      this.ui.toast(res.message, 'success');
     }
+    await this.refreshAll();
   }
 
   // --- EXPORT & IMPORT ---
   async exportJsonBackup() {
-    this.backupError = '';
-    this.backupFeedback = '';
     this.backupBusy = true;
     try {
       const res = await this.backupService.exportJson(this.backupEncryptionPassword);
       if (res.saved) {
-        this.backupFeedback = this.backupEncryptionPassword.trim()
+        const msg = this.backupEncryptionPassword.trim()
           ? `Encrypted backup saved to ${res.filePath}`
           : `JSON backup saved to ${res.filePath}`;
+        this.ui.toast(msg, 'success');
       }
     } catch (err: any) {
-      this.backupError = err.message || 'Failed to export JSON backup.';
+      this.ui.toast(err.message || 'Failed to export JSON backup.', 'error');
     } finally {
       this.backupBusy = false;
     }
   }
 
   async exportCsvBackup() {
-    this.backupError = '';
-    this.backupFeedback = '';
     this.backupBusy = true;
     try {
       const res = await this.backupService.exportCsv();
       if (res.saved) {
-        this.backupFeedback = `CSV backup saved to ${res.filePath}`;
+        this.ui.toast(`CSV backup saved to ${res.filePath}`, 'success');
       }
     } catch (err: any) {
-      this.backupError = err.message || 'Failed to export CSV backup.';
+      this.ui.toast(err.message || 'Failed to export CSV backup.', 'error');
     } finally {
       this.backupBusy = false;
     }
   }
 
-  async importBackupElectron() {
-    this.backupError = '';
-    this.backupFeedback = '';
-    if (!window.electronAPI?.openBackupFile) {
-      this.backupError = 'Use the file picker below in browser mode.';
+  async triggerDropzoneBrowse(fileInput: HTMLInputElement) {
+    if (window.electronAPI?.openBackupFile) {
+      this.backupBusy = true;
+      try {
+        const file = await window.electronAPI.openBackupFile();
+        if (!file.canceled && file.content && file.filePath) {
+          await this.processImportedFile(file.content, file.filePath);
+        }
+      } catch (err: any) {
+        const msg =
+          err.message === 'PASSWORD_REQUIRED'
+            ? 'This backup is encrypted. Enter the decryption password in Encryption Options and try again.'
+            : err.message || 'Import failed.';
+        if (err.message === 'PASSWORD_REQUIRED') {
+          this.showEncryptionOptions = true;
+        }
+        this.ui.toast(msg, 'error', 5000);
+      } finally {
+        this.backupBusy = false;
+      }
       return;
     }
+    fileInput.click();
+  }
+
+  onDragOver(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = true;
+  }
+
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+  }
+
+  async onFileDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
 
     this.backupBusy = true;
     try {
-      const file = await window.electronAPI.openBackupFile();
-      if (file.canceled || !file.content || !file.filePath) {
-        return;
-      }
-      await this.processImportedFile(file.content, file.filePath);
+      const content = await file.text();
+      await this.processImportedFile(content, file.name);
     } catch (err: any) {
-      this.backupError =
-        err.message === 'PASSWORD_REQUIRED'
-          ? 'This backup is encrypted. Enter the decryption password below and try importing again.'
-          : err.message || 'Import failed.';
+      if (err.message === 'PASSWORD_REQUIRED') {
+        this.showEncryptionOptions = true;
+        this.ui.toast('Encrypted backup detected — enter decryption password and drop again.', 'warning', 4500);
+      } else {
+        this.ui.toast(err.message || 'Restore failed.', 'error');
+      }
     } finally {
       this.backupBusy = false;
     }
@@ -215,14 +343,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     if (!file) return;
 
-    this.backupError = '';
-    this.backupFeedback = '';
     this.backupBusy = true;
     try {
       const content = await file.text();
       await this.processImportedFile(content, file.name);
     } catch (err: any) {
-      this.backupError = err.message || 'Import failed.';
+      if (err.message === 'PASSWORD_REQUIRED') {
+        this.showEncryptionOptions = true;
+      }
+      this.ui.toast(err.message || 'Import failed.', 'error');
     } finally {
       this.backupBusy = false;
       input.value = '';
@@ -235,14 +364,23 @@ export class SettingsComponent implements OnInit, OnDestroy {
       fileName,
       this.importDecryptionPassword
     );
-    this.backupFeedback = `Restore complete: ${summary.inserted} inserted, ${summary.updated} updated, ${summary.skippedDuplicates} duplicates skipped.`;
+    this.ui.toast(
+      `Restore complete: ${summary.inserted} inserted, ${summary.updated} updated, ${summary.skippedDuplicates} skipped.`,
+      'success',
+      4500
+    );
+    await this.refreshAll();
   }
 
-  // --- EXISTING UTILITIES ---
+  // --- SYSTEM UTILITIES ---
   async generateMockData() {
-    if (!confirm('Are you sure you want to load mock demonstration data? This will add clients, domains, income logs, and invoices to the database.')) {
-      return;
-    }
+    const ok = await this.ui.confirm({
+      title: 'Load Demonstration Data',
+      message: 'This will add sample clients, domains, income logs, invoices, and leads to your local SQLite database.',
+      confirmText: 'Load Mock Data',
+      tone: 'primary'
+    });
+    if (!ok) return;
 
     try {
       const c1 = await this.db.addClient({
@@ -407,28 +545,33 @@ export class SettingsComponent implements OnInit, OnDestroy {
         source: 'Website',
         status: 'New',
         priority: 'High',
-        next_follow_up: '2024-05-29T11:30'
+        next_follow_up: new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 16)
       });
       await this.db.addLead({
         client_id: c2,
         source: 'Referral',
         status: 'In Progress',
         priority: 'Medium',
-        next_follow_up: '2024-05-30T14:00'
+        next_follow_up: new Date(Date.now() + 86400000 * 4).toISOString().slice(0, 16)
       });
 
-      alert('Mock demonstration data successfully loaded. Please visit the Dashboard!');
-      this.testConnection();
+      this.ui.toast('Mock demonstration data successfully loaded!', 'success');
+      await this.testConnection();
+      await this.refreshAll();
     } catch (e) {
       console.error(e);
-      alert('Error seeding database.');
+      this.ui.toast('Error seeding database.', 'error');
     }
   }
 
   async clearDatabase() {
-    if (!confirm('WARNING: Are you sure you want to delete all local SQLite database entries? This action is permanent and cannot be undone.')) {
-      return;
-    }
+    const ok = await this.ui.confirm({
+      title: 'Wipe Local SQLite Database?',
+      message: 'All local clients, domains, income, invoices, and leads will be permanently deleted from this device. This cannot be undone.',
+      confirmText: 'Wipe Database',
+      tone: 'danger'
+    });
+    if (!ok) return;
 
     try {
       const runQuery = window.electronAPI ? window.electronAPI.dbRun : async () => ({ id: 0, changes: 0 });
@@ -439,14 +582,15 @@ export class SettingsComponent implements OnInit, OnDestroy {
         await runQuery('DELETE FROM leads');
         await runQuery('DELETE FROM clients');
         await runQuery('DELETE FROM sync_meta');
-        alert('All local database tables successfully wiped.');
+        this.ui.toast('All local database tables wiped.', 'success');
       } else {
-        alert('Database query not available.');
+        this.ui.toast('Database query not available in browser preview.', 'warning');
       }
-      this.testConnection();
+      await this.testConnection();
+      await this.refreshAll();
     } catch (e) {
       console.error(e);
-      alert('Error resetting database.');
+      this.ui.toast('Error resetting database.', 'error');
     }
   }
 }

@@ -12,10 +12,19 @@ import { DomainsComponent } from './components/domains/domains.component';
 import { IncomeComponent } from './components/income/income.component';
 import { InvoicesComponent } from './components/invoices/invoices.component';
 import { SettingsComponent } from './components/settings/settings.component';
+import { RecordDetailModalComponent } from './components/record-detail-modal/record-detail-modal.component';
+import { UiOverlayComponent } from './components/ui-overlay/ui-overlay.component';
 
 // Services
 import { DatabaseService } from './services/database.service';
 import { CloudSyncService, CloudSyncStatus, CloudSearchResults } from './services/cloud-sync.service';
+import { UiFeedbackService } from './services/ui-feedback.service';
+
+export interface NavTabItem {
+  id: string;
+  label: string;
+  icon: string;
+}
 
 @Component({
   selector: 'app-root',
@@ -30,7 +39,9 @@ import { CloudSyncService, CloudSyncStatus, CloudSearchResults } from './service
     DomainsComponent,
     IncomeComponent,
     InvoicesComponent,
-    SettingsComponent
+    SettingsComponent,
+    RecordDetailModalComponent,
+    UiOverlayComponent
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
@@ -41,6 +52,17 @@ export class AppComponent implements OnInit, OnDestroy {
   globalSearchQuery = '';
   todayDate = new Date();
   isDarkMode = false;
+  isDashboardExpanded = false;
+
+  readonly navTabs: NavTabItem[] = [
+    { id: 'dashboard', label: 'Overview', icon: 'dashboard' },
+    { id: 'clients', label: 'Clients', icon: 'clients' },
+    { id: 'domains', label: 'Domains', icon: 'domains' },
+    { id: 'income', label: 'Income', icon: 'income' },
+    { id: 'invoices', label: 'Invoices', icon: 'invoices' },
+    { id: 'leads', label: 'Leads', icon: 'user' },
+    { id: 'backup', label: 'Backup', icon: 'backup' }
+  ];
 
   // Workspace Login Screen State
   isUnlocked = false;
@@ -79,11 +101,13 @@ export class AppComponent implements OnInit, OnDestroy {
   @ViewChild(DomainsComponent) domainsComp?: DomainsComponent;
   @ViewChild(IncomeComponent) incomeComp?: IncomeComponent;
   @ViewChild(InvoicesComponent) invoicesComp?: InvoicesComponent;
+  @ViewChild(SettingsComponent) backupComp?: SettingsComponent;
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
 
   constructor(
     private db: DatabaseService,
     public cloudSync: CloudSyncService,
+    private ui: UiFeedbackService,
     private zone: NgZone
   ) {
     this.cloudStatus = this.cloudSync.status$.value;
@@ -93,13 +117,15 @@ export class AppComponent implements OnInit, OnDestroy {
     this.isUnlocked = sessionStorage.getItem('clientx_desktop_unlocked') === '1';
     this.loginUsername = localStorage.getItem('clientx_cloud_email') || 'clientx.workspace@gmail.com';
     this.isDarkMode = localStorage.getItem('clientx_dark_mode') === 'true';
+    this.isDashboardExpanded = localStorage.getItem('clientx_expanded_mode') === 'true';
+
     if (this.isDarkMode) {
       document.body.classList.add('dark-theme');
     }
 
     const savedTab = localStorage.getItem('currentTab');
     if (savedTab) {
-      this.currentTab = savedTab;
+      this.currentTab = savedTab === 'settings' ? 'backup' : savedTab;
     }
 
     if (window.electronAPI?.getAppVersion) {
@@ -213,12 +239,13 @@ export class AppComponent implements OnInit, OnDestroy {
     else if (this.currentTab === 'domains') this.domainsComp?.loadDomains();
     else if (this.currentTab === 'income') this.incomeComp?.loadIncome();
     else if (this.currentTab === 'invoices') this.invoicesComp?.loadInvoices();
+    else if (this.currentTab === 'backup') this.backupComp?.refreshAll();
   }
 
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent) {
     if (!this.isUnlocked) return;
-    if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       this.searchInput?.nativeElement.focus();
     }
@@ -240,11 +267,39 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   switchTab(tab: string) {
-    this.currentTab = tab;
-    localStorage.setItem('currentTab', tab);
+    const normalized = tab === 'settings' ? 'backup' : tab;
+    this.currentTab = normalized;
+    localStorage.setItem('currentTab', normalized);
     this.showQuickAddMenu = false;
     this.showProfileMenu = false;
     this.loadNotifications();
+  }
+
+  toggleExpandDashboard() {
+    this.isDashboardExpanded = !this.isDashboardExpanded;
+    localStorage.setItem('clientx_expanded_mode', String(this.isDashboardExpanded));
+    this.showQuickAddMenu = false;
+    this.showProfileMenu = false;
+    // Allow CSS width transition to settle so charts resize smoothly
+    setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+    }, 680);
+  }
+
+  getUserInitials(): string {
+    const email = this.cloudStatus?.userEmail || 'Local Admin';
+    const base = email.split('@')[0];
+    const parts = base.split(/[._-]+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return base.slice(0, 2).toUpperCase();
+  }
+
+  getUserDisplayName(): string {
+    const email = this.cloudStatus?.userEmail;
+    if (!email) return 'Local Admin';
+    return email.split('@')[0];
   }
 
   toggleQuickAddMenu() {
@@ -259,7 +314,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   onGlobalSearchChange() {
     const q = this.globalSearchQuery;
-    if (this.currentTab === 'clients' && this.clientsComp) {
+    if (this.currentTab === 'dashboard' && this.dashboardComp) {
+      this.dashboardComp.searchQuery = q;
+      this.dashboardComp.applyActivityFilter();
+    } else if (this.currentTab === 'clients' && this.clientsComp) {
       this.clientsComp.searchQuery = q;
       this.clientsComp.filterClients();
     } else if (this.currentTab === 'leads' && this.leadsComp) {
@@ -274,15 +332,24 @@ export class AppComponent implements OnInit, OnDestroy {
     } else if (this.currentTab === 'invoices' && this.invoicesComp) {
       this.invoicesComp.searchQuery = q;
       this.invoicesComp.filterInvoices();
+    } else if (this.currentTab === 'backup' && this.backupComp) {
+      this.backupComp.logSearchQuery = q;
+      this.backupComp.filterHistory();
     }
   }
 
   async triggerManualSync() {
     if (!this.cloudStatus.isAuthenticated) {
-      this.switchTab('settings');
+      this.ui.toast('Sign in to Cloud Sync in Backup to upload records.', 'info');
+      this.switchTab('backup');
       return;
     }
-    await this.cloudSync.syncNow();
+    const res = await this.cloudSync.syncNow();
+    if (this.cloudStatus.state === 'error') {
+      this.ui.toast(res.message, 'error');
+    } else {
+      this.ui.toast(res.message, 'success');
+    }
   }
 
   openCloudSearch() {
@@ -309,7 +376,7 @@ export class AppComponent implements OnInit, OnDestroy {
       return;
     }
     if (!this.cloudStatus.isAuthenticated) {
-      this.cloudSearchError = 'Please sign in to Cloud Sync in Settings first.';
+      this.cloudSearchError = 'Please sign in to Cloud Sync in Backup first.';
       return;
     }
 

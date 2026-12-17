@@ -1,7 +1,8 @@
-import { Component, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DatabaseService, Invoice, Client, InvoiceItem } from '../../services/database.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { IconComponent } from '../icon/icon.component';
 import { jsPDF } from 'jspdf';
 
@@ -14,17 +15,21 @@ import { jsPDF } from 'jspdf';
 })
 export class InvoicesComponent implements OnInit, OnChanges {
   @Input() searchQuery: string = '';
+  @ViewChild('firstInvoiceItemInput') firstInvoiceItemInput?: ElementRef<HTMLInputElement>;
+
   invoices: Invoice[] = [];
   filteredInvoices: Invoice[] = [];
   clients: Client[] = [];
   statusFilter: string = 'All';
 
-  // Modal State
   showModal = false;
   currentInvoice: Omit<Invoice, 'id'> = this.getEmptyInvoice();
   invoiceItems: InvoiceItem[] = [];
 
-  constructor(private db: DatabaseService) {}
+  constructor(
+    private db: DatabaseService,
+    private ui: UiFeedbackService
+  ) {}
 
   ngOnInit() {
     this.loadInvoices();
@@ -54,19 +59,30 @@ export class InvoicesComponent implements OnInit, OnChanges {
     }
   }
 
+  openInvoiceDetail(inv: Invoice) {
+    this.ui.openRecordDetail({
+      type: 'invoice',
+      clientId: inv.client_id,
+      recordId: inv.id,
+      record: inv,
+      onDelete: (_type, rec) => this.deleteInvoice(rec.id, rec.invoice_number),
+      onDownloadInvoice: (rec) => this.downloadPDF(rec),
+      onPrintInvoice: (rec) => this.printPDF(rec),
+      onInvoiceStatusChange: (rec, status) => this.updateInvoiceStatus(rec, status)
+    });
+  }
+
   filterInvoices() {
     let result = [...this.invoices];
 
-    // Status filter
     if (this.statusFilter !== 'All') {
-      result = result.filter(inv => inv.status === this.statusFilter);
+      result = result.filter((inv) => inv.status === this.statusFilter);
     }
 
-    // Search query
     if (this.searchQuery.trim()) {
       const q = this.searchQuery.toLowerCase();
       result = result.filter(
-        inv =>
+        (inv) =>
           inv.invoice_number.toLowerCase().includes(q) ||
           (inv.client_name && inv.client_name.toLowerCase().includes(q))
       );
@@ -78,7 +94,7 @@ export class InvoicesComponent implements OnInit, OnChanges {
   getEmptyInvoice(): Omit<Invoice, 'id'> {
     const nextNumber = this.generateInvoiceNumber();
     const today = new Date().toISOString().split('T')[0];
-    const dueDate = new Date(new Date().setDate(new Date().getDate() + 15)).toISOString().split('T')[0]; // Default 15 days terms
+    const dueDate = new Date(new Date().setDate(new Date().getDate() + 15)).toISOString().split('T')[0];
 
     return {
       client_id: 0,
@@ -95,13 +111,13 @@ export class InvoicesComponent implements OnInit, OnChanges {
   private generateInvoiceNumber(): string {
     const year = new Date().getFullYear();
     const count = this.invoices.length + 1;
-    const countStr = count.toString().padStart(5, '0'); // e.g. 00001
+    const countStr = count.toString().padStart(5, '0');
     return `INV-${year}-${countStr}`;
   }
 
   openAddModal() {
     if (this.clients.length === 0) {
-      alert('Please add at least one client before creating an invoice!');
+      this.ui.toast('Please add at least one client before creating an invoice.', 'warning');
       return;
     }
     this.currentInvoice = this.getEmptyInvoice();
@@ -109,6 +125,7 @@ export class InvoicesComponent implements OnInit, OnChanges {
     this.invoiceItems = [{ description: 'Development Services', quantity: 1, price: 0 }];
     this.onItemsChange();
     this.showModal = true;
+    setTimeout(() => this.firstInvoiceItemInput?.nativeElement.focus(), 60);
   }
 
   closeModal() {
@@ -128,32 +145,30 @@ export class InvoicesComponent implements OnInit, OnChanges {
 
   onItemsChange() {
     let subtotal = 0;
-    this.invoiceItems.forEach(item => {
+    this.invoiceItems.forEach((item) => {
       const qty = Number(item.quantity) || 0;
       const prc = Number(item.price) || 0;
       subtotal += qty * prc;
     });
 
     this.currentInvoice.subtotal = Math.round(subtotal * 100) / 100;
-    
-    // Total is subtotal + 18% GST (auto-calculated per request, though stored as total only)
     const gstAmount = subtotal * 0.18;
     this.currentInvoice.total = Math.round((subtotal + gstAmount) * 100) / 100;
   }
 
   async saveInvoice() {
     if (!this.currentInvoice.invoice_number.trim()) {
-      alert('Invoice number is required!');
+      this.ui.toast('Invoice number is required.', 'warning');
       return;
     }
     if (!this.currentInvoice.client_id) {
-      alert('Please select a client!');
+      this.ui.toast('Please select a client.', 'warning');
       return;
     }
 
-    const invalidItem = this.invoiceItems.some(i => !i.description.trim() || i.price <= 0 || i.quantity <= 0);
+    const invalidItem = this.invoiceItems.some((i) => !i.description.trim() || i.price <= 0 || i.quantity <= 0);
     if (invalidItem) {
-      alert('Please complete all invoice items with valid descriptions, quantities, and prices!');
+      this.ui.toast('Please complete all invoice items with valid descriptions, quantities, and prices.', 'warning');
       return;
     }
 
@@ -164,7 +179,6 @@ export class InvoicesComponent implements OnInit, OnChanges {
 
       await this.db.addInvoice(this.currentInvoice);
 
-      // If status is Paid, automatically log in Income
       if (this.currentInvoice.status === 'Paid') {
         await this.db.addIncome({
           client_id: this.currentInvoice.client_id,
@@ -176,10 +190,11 @@ export class InvoicesComponent implements OnInit, OnChanges {
       }
 
       this.showModal = false;
+      this.ui.toast(`Invoice ${this.currentInvoice.invoice_number} saved.`, 'success');
       this.loadInvoices();
     } catch (error) {
       console.error('Error saving invoice:', error);
-      alert('Error saving invoice. Number might be duplicate.');
+      this.ui.toast('Error saving invoice. Number might be duplicate.', 'error');
     }
   }
 
@@ -187,8 +202,8 @@ export class InvoicesComponent implements OnInit, OnChanges {
     try {
       const oldStatus = invoice.status;
       await this.db.updateInvoiceStatus(invoice.id, newStatus);
-      
-      // If status changed to Paid, auto log income
+      invoice.status = newStatus;
+
       if (newStatus === 'Paid' && oldStatus !== 'Paid') {
         await this.db.addIncome({
           client_id: invoice.client_id,
@@ -197,23 +212,34 @@ export class InvoicesComponent implements OnInit, OnChanges {
           payment_method: 'Bank Transfer',
           description: `Payment for Invoice: ${invoice.invoice_number}`
         });
-        alert(`Invoice marked as Paid. Added ${this.formatINR(invoice.total)} payment to Income ledger.`);
+        this.ui.toast(`Invoice marked Paid. Added ${this.formatINR(invoice.total)} to Income.`, 'success');
+      } else {
+        this.ui.toast(`Invoice status updated to ${newStatus}.`, 'info');
       }
 
       this.loadInvoices();
     } catch (error) {
       console.error('Error updating status:', error);
+      this.ui.toast('Failed to update invoice status.', 'error');
     }
   }
 
   async deleteInvoice(id: number, number: string) {
-    if (confirm(`Are you sure you want to delete Invoice "${number}"?`)) {
-      try {
-        await this.db.deleteInvoice(id);
-        this.loadInvoices();
-      } catch (error) {
-        console.error('Error deleting invoice:', error);
-      }
+    const ok = await this.ui.confirm({
+      title: `Delete Invoice "${number}"?`,
+      message: 'This invoice will be permanently removed from your records.',
+      confirmText: 'Delete Invoice',
+      tone: 'danger'
+    });
+    if (!ok) return;
+
+    try {
+      await this.db.deleteInvoice(id);
+      this.ui.toast(`Deleted invoice ${number}.`, 'success');
+      this.loadInvoices();
+    } catch (error) {
+      console.error('Error deleting invoice:', error);
+      this.ui.toast('Error deleting invoice.', 'error');
     }
   }
 
@@ -222,16 +248,13 @@ export class InvoicesComponent implements OnInit, OnChanges {
     const doc = new jsPDF();
     const items: InvoiceItem[] = JSON.parse(inv.items || '[]');
 
-    // Colors
-    const primaryColor = [11, 19, 43]; // Slate Navy
-    const secondaryColor = [37, 99, 235]; // Royal Blue
-    const mutedColor = [100, 116, 139]; // Slate Gray
+    const primaryColor = [11, 19, 43];
+    const secondaryColor = [37, 99, 235];
+    const mutedColor = [100, 116, 139];
 
-    // Document header
     doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.rect(0, 0, 210, 45, 'F');
 
-    // Logo & Title
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(26);
@@ -241,7 +264,6 @@ export class InvoicesComponent implements OnInit, OnChanges {
     doc.setFont('helvetica', 'normal');
     doc.text('INVOICE', 170, 28);
 
-    // Invoice Metadata Box
     doc.setFillColor(248, 250, 252);
     doc.roundedRect(125, 55, 65, 45, 3, 3, 'F');
     doc.setFontSize(9);
@@ -262,7 +284,6 @@ export class InvoicesComponent implements OnInit, OnChanges {
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
     doc.text(inv.due_date || '—', 155, 86);
 
-    // Billed To Section
     doc.setFontSize(10);
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
     doc.text('BILLED TO:', 20, 60);
@@ -281,16 +302,14 @@ export class InvoicesComponent implements OnInit, OnChanges {
     doc.text(`Email: ${inv.client_email || '—'}`, 20, 79);
     doc.text(`Phone: ${inv.client_phone || '—'}`, 20, 85);
 
-    // Status Badge inside PDF
     doc.setFillColor(inv.status === 'Paid' ? 236 : 254, inv.status === 'Paid' ? 253 : 242, inv.status === 'Paid' ? 245 : 242);
     doc.roundedRect(20, 93, 28, 7, 2, 2, 'F');
     doc.setTextColor(inv.status === 'Paid' ? 4 : 185, inv.status === 'Paid' ? 120 : 28, inv.status === 'Paid' ? 87 : 28);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.text(inv.status.toUpperCase(), 34 - (inv.status.length * 0.8), 98);
+    doc.text(inv.status.toUpperCase(), 34 - inv.status.length * 0.8, 98);
 
-    // Table Header
-    doc.setFillColor(15, 23, 42); // slate 900
+    doc.setFillColor(15, 23, 42);
     doc.rect(20, 115, 170, 10, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
@@ -300,30 +319,26 @@ export class InvoicesComponent implements OnInit, OnChanges {
     doc.text('Unit Price', 140, 121);
     doc.text('Total', 170, 121);
 
-    // Table Rows
     let y = 132;
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    
+
     items.forEach((item, index) => {
-      // Row Background alternating
       if (index % 2 === 1) {
         doc.setFillColor(248, 250, 252);
         doc.rect(20, y - 6, 170, 9, 'F');
       }
-      
+
       doc.text(item.description, 25, y);
       doc.text(item.quantity.toString(), 122, y);
       doc.text(this.formatINR(item.price), 140, y);
       doc.text(this.formatINR(item.quantity * item.price), 170, y);
-      
-      // Divider
+
       doc.setDrawColor(241, 245, 249);
       doc.line(20, y + 3, 190, y + 3);
       y += 10;
     });
 
-    // Totals Box
     y += 5;
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
@@ -339,7 +354,6 @@ export class InvoicesComponent implements OnInit, OnChanges {
     doc.text(this.formatINR(gstAmt), 170, y);
 
     y += 10;
-    // Total Divider line
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.5);
     doc.line(125, y - 6, 190, y - 6);
@@ -349,14 +363,13 @@ export class InvoicesComponent implements OnInit, OnChanges {
     doc.text('Grand Total:', 130, y);
     doc.text(this.formatINR(inv.total), 170, y);
 
-    // Terms & Conditions Footer
     doc.setTextColor(mutedColor[0], mutedColor[1], mutedColor[2]);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.text('Notes / Instructions:', 20, 255);
     doc.text('1. Please pay within 15 days of invoice date.', 20, 260);
     doc.text('2. Payments can be processed via UPI or Bank Transfer.', 20, 265);
-    
+
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(10);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
@@ -372,7 +385,6 @@ export class InvoicesComponent implements OnInit, OnChanges {
 
   printPDF(inv: Invoice) {
     const doc = this.generatePDF(inv);
-    // Convert to Blob URL and open in new tab
     const string = doc.output('bloburl');
     const iframe = `<iframe width='100%' height='100%' src='${string}'></iframe>`;
     const x = window.open();
@@ -385,6 +397,6 @@ export class InvoicesComponent implements OnInit, OnChanges {
   }
 
   formatINR(val: number): string {
-    return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    return '₹' + Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
   }
 }

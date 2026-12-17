@@ -1,7 +1,8 @@
-import { Component, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DatabaseService, Lead, Client } from '../../services/database.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -13,6 +14,8 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class LeadsComponent implements OnInit, OnChanges {
   @Input() searchQuery = '';
+  @ViewChild('firstLeadInput') firstLeadInput?: ElementRef<HTMLInputElement>;
+
   leads: Lead[] = [];
   filteredLeads: Lead[] = [];
   clients: Client[] = [];
@@ -55,7 +58,10 @@ export class LeadsComponent implements OnInit, OnChanges {
     next_follow_up: new Date().toISOString().slice(0, 16)
   };
 
-  constructor(private db: DatabaseService) {}
+  constructor(
+    private db: DatabaseService,
+    private ui: UiFeedbackService
+  ) {}
 
   ngOnInit() {
     this.loadClients();
@@ -81,12 +87,11 @@ export class LeadsComponent implements OnInit, OnChanges {
       this.leads = await this.db.getLeads();
       this.calculateStats();
       this.applyFilters();
-      
-      // Handle navigation pre-fill from Clients tab
+
       if (this.db.pendingLeadPreFill) {
         const pre = this.db.pendingLeadPreFill;
-        this.db.pendingLeadPreFill = null; // Clear state
-        
+        this.db.pendingLeadPreFill = null;
+
         this.isEditMode = false;
         this.currentStep = 1;
         this.selectedClientId = pre.client_id;
@@ -104,28 +109,41 @@ export class LeadsComponent implements OnInit, OnChanges {
           next_follow_up: new Date().toISOString().slice(0, 16)
         };
         this.showModal = true;
+        setTimeout(() => this.firstLeadInput?.nativeElement.focus(), 60);
       }
     } catch (e) {
       console.error('Error loading leads:', e);
     }
   }
 
+  openLeadDetail(lead: Lead) {
+    this.ui.openRecordDetail({
+      type: 'lead',
+      clientId: lead.client_id,
+      recordId: lead.id,
+      record: lead,
+      onEdit: (_type, rec) => this.openEditModal(rec),
+      onDelete: (_type, rec) => this.deleteLead(rec.id, rec.name)
+    });
+  }
+
   calculateStats() {
     this.totalLeads = this.leads.length;
-    this.newLeads = this.leads.filter(l => l.status === 'New').length;
-    this.inProgressLeads = this.leads.filter(l => l.status === 'In Progress' || l.status === 'Contacted' || l.status === 'Follow Up').length;
-    this.convertedLeads = this.leads.filter(l => l.status === 'Converted').length;
-    this.lostLeads = this.leads.filter(l => l.status === 'Lost').length;
+    this.newLeads = this.leads.filter((l) => l.status === 'New').length;
+    this.inProgressLeads = this.leads.filter(
+      (l) => l.status === 'In Progress' || l.status === 'Contacted' || l.status === 'Follow Up'
+    ).length;
+    this.convertedLeads = this.leads.filter((l) => l.status === 'Converted').length;
+    this.lostLeads = this.leads.filter((l) => l.status === 'Lost').length;
   }
 
   applyFilters() {
     let result = [...this.leads];
 
-    // Global Search query propagation
     if (this.searchQuery.trim()) {
       const q = this.searchQuery.toLowerCase();
       result = result.filter(
-        l =>
+        (l) =>
           (l.name && l.name.toLowerCase().includes(q)) ||
           (l.business_name && l.business_name.toLowerCase().includes(q)) ||
           (l.phone && l.phone.toLowerCase().includes(q)) ||
@@ -133,28 +151,22 @@ export class LeadsComponent implements OnInit, OnChanges {
       );
     }
 
-    // Status filter
     if (this.statusFilter !== 'All') {
-      result = result.filter(l => l.status === this.statusFilter);
+      result = result.filter((l) => l.status === this.statusFilter);
     }
-
-    // Source filter
     if (this.sourceFilter !== 'All') {
-      result = result.filter(l => l.source === this.sourceFilter);
+      result = result.filter((l) => l.source === this.sourceFilter);
     }
-
-    // Priority filter
     if (this.priorityFilter !== 'All') {
-      result = result.filter(l => l.priority === this.priorityFilter);
+      result = result.filter((l) => l.priority === this.priorityFilter);
     }
 
-    // Sorting
     if (this.sortBy === 'recent') {
       result.sort((a, b) => b.id - a.id);
     } else if (this.sortBy === 'name') {
       result.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     } else if (this.sortBy === 'priority') {
-      const prioWeight = { 'High': 3, 'Medium': 2, 'Low': 1 };
+      const prioWeight = { High: 3, Medium: 2, Low: 1 };
       result.sort((a, b) => {
         const wA = prioWeight[a.priority as keyof typeof prioWeight] || 0;
         const wB = prioWeight[b.priority as keyof typeof prioWeight] || 0;
@@ -183,6 +195,7 @@ export class LeadsComponent implements OnInit, OnChanges {
       next_follow_up: new Date().toISOString().slice(0, 16)
     };
     this.showModal = true;
+    setTimeout(() => this.firstLeadInput?.nativeElement.focus(), 60);
   }
 
   openEditModal(lead: Lead) {
@@ -204,6 +217,7 @@ export class LeadsComponent implements OnInit, OnChanges {
       next_follow_up: lead.next_follow_up
     };
     this.showModal = true;
+    setTimeout(() => this.firstLeadInput?.nativeElement.focus(), 60);
   }
 
   closeModal() {
@@ -213,7 +227,7 @@ export class LeadsComponent implements OnInit, OnChanges {
   nextStep() {
     if (this.currentStep === 1) {
       if (!this.clientFields.name.trim()) {
-        alert('Name / Profession is required.');
+        this.ui.toast('Name / Profession is required.', 'warning');
         return;
       }
       this.currentStep = 2;
@@ -227,8 +241,8 @@ export class LeadsComponent implements OnInit, OnChanges {
   }
 
   onClientSelectChange() {
-    if (this.selectedClientId) {
-      const client = this.clients.find(c => c.id === Number(this.selectedClientId));
+    if (this.selectedClientId !== undefined && this.selectedClientId !== null) {
+      const client = this.clients.find((c) => c.id === Number(this.selectedClientId));
       if (client) {
         this.clientFields = {
           name: client.name,
@@ -239,6 +253,7 @@ export class LeadsComponent implements OnInit, OnChanges {
         };
       }
     } else {
+      this.selectedClientId = undefined;
       this.clientFields = {
         name: '',
         business_name: '',
@@ -251,13 +266,12 @@ export class LeadsComponent implements OnInit, OnChanges {
 
   async saveLead() {
     if (!this.clientFields.name.trim()) {
-      alert('Name / Profession is required.');
+      this.ui.toast('Name / Profession is required.', 'warning');
       return;
     }
 
     try {
       if (this.isEditMode && this.activeLeadId !== undefined && this.selectedClientId !== undefined) {
-        // Update client first
         await this.db.updateClient({
           id: this.selectedClientId,
           name: this.clientFields.name,
@@ -266,7 +280,6 @@ export class LeadsComponent implements OnInit, OnChanges {
           email: this.clientFields.email,
           notes: this.clientFields.notes
         });
-        // Update lead
         await this.db.updateLead({
           id: this.activeLeadId,
           client_id: this.selectedClientId,
@@ -275,10 +288,9 @@ export class LeadsComponent implements OnInit, OnChanges {
           priority: this.leadFields.priority,
           next_follow_up: this.leadFields.next_follow_up
         });
+        this.ui.toast('Lead updated successfully.', 'success');
       } else {
         let clientId = this.selectedClientId;
-        
-        // If it's a new client, insert it first
         if (!clientId) {
           clientId = await this.db.addClient({
             name: this.clientFields.name,
@@ -288,7 +300,6 @@ export class LeadsComponent implements OnInit, OnChanges {
             notes: this.clientFields.notes
           });
         } else {
-          // If existing client, optionally update details
           await this.db.updateClient({
             id: clientId,
             name: this.clientFields.name,
@@ -299,7 +310,6 @@ export class LeadsComponent implements OnInit, OnChanges {
           });
         }
 
-        // Add lead linked to that client ID
         await this.db.addLead({
           client_id: clientId,
           source: this.leadFields.source,
@@ -307,26 +317,35 @@ export class LeadsComponent implements OnInit, OnChanges {
           priority: this.leadFields.priority,
           next_follow_up: this.leadFields.next_follow_up
         });
+        this.ui.toast('Lead created successfully.', 'success');
       }
-      
+
       this.closeModal();
       await this.loadClients();
       await this.loadLeads();
     } catch (e) {
       console.error('Error saving lead:', e);
-      alert('Failed to save lead.');
+      this.ui.toast('Failed to save lead.', 'error');
     }
   }
 
   async deleteLead(id?: number, name?: string) {
     if (!id) return;
-    if (confirm(`Are you sure you want to delete lead: "${name}"?`)) {
-      try {
-        await this.db.deleteLead(id);
-        this.loadLeads();
-      } catch (e) {
-        console.error('Error deleting lead:', e);
-      }
+    const ok = await this.ui.confirm({
+      title: `Delete Lead "${name || 'Lead'}"?`,
+      message: 'This lead opportunity will be removed from your pipeline.',
+      confirmText: 'Delete Lead',
+      tone: 'danger'
+    });
+    if (!ok) return;
+
+    try {
+      await this.db.deleteLead(id);
+      this.ui.toast(`Deleted lead "${name || ''}".`, 'success');
+      this.loadLeads();
+    } catch (e) {
+      console.error('Error deleting lead:', e);
+      this.ui.toast('Error deleting lead.', 'error');
     }
   }
 
@@ -346,9 +365,9 @@ export class LeadsComponent implements OnInit, OnChanges {
   getLeadCount(status: string): number {
     if (status === 'All') return this.leads.length;
     if (status === 'In Progress') {
-      return this.leads.filter(l => l.status === 'In Progress' || l.status === 'Contacted' || l.status === 'Follow Up').length;
+      return this.leads.filter((l) => l.status === 'In Progress' || l.status === 'Contacted' || l.status === 'Follow Up').length;
     }
-    return this.leads.filter(l => l.status === status).length;
+    return this.leads.filter((l) => l.status === status).length;
   }
 
   getInitials(name?: string): string {
@@ -361,8 +380,14 @@ export class LeadsComponent implements OnInit, OnChanges {
   }
 
   getMonogramColor(name?: string): string {
-    if (!name) return '#e0f2fe';
-    const colors = ['#e0f2fe', '#f3e8ff', '#dcfce7', '#fef9c3', '#ffe4e6'];
+    if (!name) return 'rgba(59, 130, 246, 0.14)';
+    const colors = [
+      'rgba(59, 130, 246, 0.14)',
+      'rgba(139, 92, 246, 0.14)',
+      'rgba(16, 185, 129, 0.14)',
+      'rgba(245, 158, 11, 0.14)',
+      'rgba(244, 63, 94, 0.14)'
+    ];
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -371,8 +396,8 @@ export class LeadsComponent implements OnInit, OnChanges {
   }
 
   getMonogramTextColor(name?: string): string {
-    if (!name) return '#0369a1';
-    const colors = ['#0369a1', '#6b21a8', '#15803d', '#a16207', '#be123c'];
+    if (!name) return '#3b82f6';
+    const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#f43f5e'];
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);

@@ -18,12 +18,12 @@ import { CommonModule } from '@angular/common';
       stroke-linejoin="round"
       [class]="className">
       <ng-container [ngSwitch]="name">
-        <!-- Dashboard -->
+        <!-- Dashboard / Overview -->
         <g *ngSwitchCase="'dashboard'">
-          <rect width="7" height="9" x="3" y="3" rx="1" />
-          <rect width="7" height="5" x="14" y="3" rx="1" />
-          <rect width="7" height="9" x="14" y="10" rx="1" />
-          <rect width="7" height="5" x="3" y="14" rx="1" />
+          <rect width="7" height="9" x="3" y="3" rx="1.5" />
+          <rect width="7" height="5" x="14" y="3" rx="1.5" />
+          <rect width="7" height="9" x="14" y="10" rx="1.5" />
+          <rect width="7" height="5" x="3" y="14" rx="1.5" />
         </g>
         <!-- Clients / Users -->
         <g *ngSwitchCase="'clients'">
@@ -40,8 +40,9 @@ import { CommonModule } from '@angular/common';
         </g>
         <!-- Income / Currency Dollar -->
         <g *ngSwitchCase="'income'">
-          <line x1="12" x2="12" y1="2" y2="22" />
-          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          <circle cx="12" cy="12" r="9" />
+          <path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1" />
+          <path d="M12 6v2m0 8v2" />
         </g>
         <!-- Invoices / FileText -->
         <g *ngSwitchCase="'invoices'">
@@ -71,6 +72,82 @@ import { CommonModule } from '@angular/common';
         <g *ngSwitchCase="'settings'">
           <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
           <circle cx="12" cy="12" r="3" />
+        </g>
+        <!-- Backup / Upload Cloud -->
+        <g *ngSwitchCase="'backup'">
+          <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+          <path d="M12 12v9" />
+          <path d="m16 16-4-4-4 4" />
+        </g>
+        <!-- Database -->
+        <g *ngSwitchCase="'database'">
+          <ellipse cx="12" cy="5" rx="9" ry="3" />
+          <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+          <path d="M3 12a9 3 0 0 0 18 0" />
+        </g>
+        <!-- Star -->
+        <g *ngSwitchCase="'star'">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </g>
+        <!-- Alert Triangle -->
+        <g *ngSwitchCase="'alert-triangle'">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </g>
+        <!-- Sidebar Collapse / Panel Left Close -->
+        <g *ngSwitchCase="'panel-left-close'">
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M9 3v18" />
+          <path d="m16 15-3-3 3-3" />
+        </g>
+        <!-- Sidebar Expand / Panel Left Open -->
+        <g *ngSwitchCase="'panel-left-open'">
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M9 3v18" />
+          <path d="m14 9 3 3-3 3" />
+        </g>
+        <!-- Maximize / Expand -->
+        <g *ngSwitchCase="'maximize'">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+          <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </g>
+        <!-- Minimize / Collapse -->
+        <g *ngSwitchCase="'minimize'">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+          <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+          <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+          <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+        </g>
+        <!-- Copy -->
+        <g *ngSwitchCase="'copy'">
+          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </g>
+        <!-- Check -->
+        <g *ngSwitchCase="'check'">
+          <polyline points="20 6 9 17 4 12" />
+        </g>
+        <!-- Filter -->
+        <g *ngSwitchCase="'filter'">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+        </g>
+        <!-- History -->
+        <g *ngSwitchCase="'history'">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l4 2" />
+        </g>
+        <!-- Sparkles -->
+        <g *ngSwitchCase="'sparkles'">
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+        </g>
+        <!-- Arrow Right -->
+        <g *ngSwitchCase="'arrow-right'">
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
         </g>
         <!-- Plus -->
         <g *ngSwitchCase="'plus'">

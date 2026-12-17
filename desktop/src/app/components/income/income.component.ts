@@ -1,7 +1,8 @@
-import { Component, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DatabaseService, Income, Client } from '../../services/database.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -13,19 +14,22 @@ import { IconComponent } from '../icon/icon.component';
 })
 export class IncomeComponent implements OnInit, OnChanges {
   @Input() searchQuery: string = '';
+  @ViewChild('firstIncomeInput') firstIncomeInput?: ElementRef<HTMLInputElement>;
+
   incomeLogs: Income[] = [];
   filteredIncomeLogs: Income[] = [];
   clients: Client[] = [];
-  dateFilter: string = 'All'; // 'All' | 'Daily' | 'Monthly' | 'Yearly'
+  dateFilter: string = 'All';
 
-  // Summary Metrics
   totalIncomeSelected = 0;
 
-  // Modal State
   showModal = false;
   currentIncome: Omit<Income, 'id'> = this.getEmptyIncome();
 
-  constructor(private db: DatabaseService) {}
+  constructor(
+    private db: DatabaseService,
+    private ui: UiFeedbackService
+  ) {}
 
   ngOnInit() {
     this.loadIncome();
@@ -55,35 +59,43 @@ export class IncomeComponent implements OnInit, OnChanges {
     }
   }
 
+  openIncomeDetail(inc: Income) {
+    this.ui.openRecordDetail({
+      type: 'income',
+      clientId: inc.client_id,
+      recordId: inc.id,
+      record: inc,
+      onDelete: (_type, rec) => this.deleteIncome(rec.id, rec.amount, rec.client_name || 'Client')
+    });
+  }
+
   filterIncome() {
     let result = [...this.incomeLogs];
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Apply Date Range Filter
     if (this.dateFilter === 'Daily') {
       const todayStr = today.toISOString().split('T')[0];
-      result = result.filter(inc => inc.payment_date === todayStr);
+      result = result.filter((inc) => inc.payment_date === todayStr);
     } else if (this.dateFilter === 'Monthly') {
       const currentYear = today.getFullYear();
       const currentMonth = today.getMonth();
-      result = result.filter(inc => {
+      result = result.filter((inc) => {
         const d = new Date(inc.payment_date);
         return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
       });
     } else if (this.dateFilter === 'Yearly') {
       const currentYear = today.getFullYear();
-      result = result.filter(inc => {
+      result = result.filter((inc) => {
         const d = new Date(inc.payment_date);
         return d.getFullYear() === currentYear;
       });
     }
 
-    // Apply Search Query
     if (this.searchQuery.trim()) {
       const q = this.searchQuery.toLowerCase();
       result = result.filter(
-        inc =>
+        (inc) =>
           (inc.client_name && inc.client_name.toLowerCase().includes(q)) ||
           (inc.description && inc.description.toLowerCase().includes(q)) ||
           inc.payment_method.toLowerCase().includes(q)
@@ -91,9 +103,7 @@ export class IncomeComponent implements OnInit, OnChanges {
     }
 
     this.filteredIncomeLogs = result;
-
-    // Calculate Total Sum for selected filters
-    this.totalIncomeSelected = this.filteredIncomeLogs.reduce((sum, inc) => sum + inc.amount, 0);
+    this.totalIncomeSelected = this.filteredIncomeLogs.reduce((sum, inc) => sum + Number(inc.amount || 0), 0);
   }
 
   getEmptyIncome(): Omit<Income, 'id'> {
@@ -108,12 +118,13 @@ export class IncomeComponent implements OnInit, OnChanges {
 
   openAddModal() {
     if (this.clients.length === 0) {
-      alert('Please add at least one client before logging income!');
+      this.ui.toast('Please add at least one client before logging income.', 'warning');
       return;
     }
     this.currentIncome = this.getEmptyIncome();
-    this.currentIncome.client_id = this.clients[0].id; // Default first client
+    this.currentIncome.client_id = this.clients[0].id;
     this.showModal = true;
+    setTimeout(() => this.firstIncomeInput?.nativeElement.focus(), 60);
   }
 
   closeModal() {
@@ -122,11 +133,11 @@ export class IncomeComponent implements OnInit, OnChanges {
 
   async saveIncome() {
     if (!this.currentIncome.amount || this.currentIncome.amount <= 0) {
-      alert('Please enter a valid amount!');
+      this.ui.toast('Please enter a valid amount.', 'warning');
       return;
     }
     if (!this.currentIncome.client_id) {
-      alert('Please select a client!');
+      this.ui.toast('Please select a client.', 'warning');
       return;
     }
 
@@ -134,26 +145,34 @@ export class IncomeComponent implements OnInit, OnChanges {
       this.currentIncome.amount = Number(this.currentIncome.amount);
       await this.db.addIncome(this.currentIncome);
       this.showModal = false;
+      this.ui.toast('Payment recorded successfully.', 'success');
       this.loadIncome();
     } catch (error) {
       console.error('Error saving income log:', error);
-      alert('Error saving income log.');
+      this.ui.toast('Error saving income log.', 'error');
     }
   }
 
   async deleteIncome(id: number, amount: number, clientName: string) {
-    if (confirm(`Are you sure you want to delete payment log of ${this.formatINR(amount)} from "${clientName}"?`)) {
-      try {
-        await this.db.deleteIncome(id);
-        this.loadIncome();
-      } catch (error) {
-        console.error('Error deleting income log:', error);
-        alert('Error deleting income log.');
-      }
+    const ok = await this.ui.confirm({
+      title: 'Delete Payment Log?',
+      message: `Remove the ${this.formatINR(amount)} payment log from "${clientName}"?`,
+      confirmText: 'Delete Payment',
+      tone: 'danger'
+    });
+    if (!ok) return;
+
+    try {
+      await this.db.deleteIncome(id);
+      this.ui.toast('Payment log deleted.', 'success');
+      this.loadIncome();
+    } catch (error) {
+      console.error('Error deleting income log:', error);
+      this.ui.toast('Error deleting income log.', 'error');
     }
   }
 
   formatINR(val: number): string {
-    return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    return '₹' + Number(val || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
   }
 }

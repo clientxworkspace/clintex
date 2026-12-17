@@ -97,6 +97,50 @@ export interface ImportSummary {
   skippedDuplicates: number;
 }
 
+export interface PendingQueueItem {
+  recordType: 'Client' | 'Domain' | 'Income' | 'Invoice' | 'Lead';
+  table: string;
+  id: number;
+  uuid: string;
+  displayName: string;
+  subtitle: string;
+  syncStatus: string;
+  updatedAt: string;
+}
+
+export interface SyncHistoryEntry {
+  id: string;
+  timestamp: string;
+  direction: string;
+  recordType: string;
+  recordsProcessed: number;
+  status: 'synced' | 'error';
+  message?: string;
+}
+
+export interface DatabaseStats {
+  totalRecords: number;
+  syncedRecords: number;
+  pendingRecords: number;
+  counts: {
+    clients: number;
+    domains: number;
+    income: number;
+    invoices: number;
+    leads: number;
+  };
+}
+
+export interface ClientFullProfile {
+  client: Client | null;
+  domains: Domain[];
+  income: Income[];
+  invoices: Invoice[];
+  leads: Lead[];
+  totalPaid: number;
+  pendingInvoiceTotal: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -709,6 +753,198 @@ export class DatabaseService {
       income: all.income.filter((r) => !r.is_deleted),
       invoices: all.invoices.filter((r) => !r.is_deleted),
       leads: all.leads.filter((r) => !r.is_deleted)
+    };
+  }
+
+  async getDatabaseStats(): Promise<DatabaseStats> {
+    const tables = ['clients', 'domains', 'income', 'invoices', 'leads'] as const;
+    const counts = { clients: 0, domains: 0, income: 0, invoices: 0, leads: 0 };
+    let totalRecords = 0;
+    let syncedRecords = 0;
+    let pendingRecords = 0;
+
+    for (const table of tables) {
+      const row = await this.get(
+        `SELECT 
+          COUNT(*) as total,
+          SUM(CASE WHEN sync_status = 'synced' THEN 1 ELSE 0 END) as synced,
+          SUM(CASE WHEN sync_status = 'pending' THEN 1 ELSE 0 END) as pending
+         FROM ${table} WHERE COALESCE(is_deleted, 0) = 0`
+      );
+      const t = Number(row?.total || 0);
+      const s = Number(row?.synced || 0);
+      const p = Number(row?.pending || 0);
+      counts[table] = t;
+      totalRecords += t;
+      syncedRecords += s;
+      pendingRecords += p;
+    }
+
+    return { totalRecords, syncedRecords, pendingRecords, counts };
+  }
+
+  async getPendingRecordsDetail(): Promise<PendingQueueItem[]> {
+    const items: PendingQueueItem[] = [];
+
+    const clients = await this.all(
+      `SELECT id, uuid, name, business_name, sync_status, updated_at FROM clients WHERE sync_status = 'pending' AND COALESCE(is_deleted, 0) = 0`
+    );
+    for (const c of clients) {
+      items.push({
+        recordType: 'Client',
+        table: 'clients',
+        id: c.id,
+        uuid: c.uuid || '',
+        displayName: c.name || 'Unnamed Client',
+        subtitle: c.business_name || 'Client Record',
+        syncStatus: c.sync_status || 'pending',
+        updatedAt: c.updated_at || ''
+      });
+    }
+
+    const leads = await this.all(
+      `SELECT l.id, l.uuid, l.source, l.status, l.sync_status, l.updated_at, c.name as client_name, c.business_name
+       FROM leads l LEFT JOIN clients c ON l.client_id = c.id
+       WHERE l.sync_status = 'pending' AND COALESCE(l.is_deleted, 0) = 0`
+    );
+    for (const l of leads) {
+      items.push({
+        recordType: 'Lead',
+        table: 'leads',
+        id: l.id,
+        uuid: l.uuid || '',
+        displayName: l.business_name || l.client_name || 'Lead',
+        subtitle: `${l.client_name || 'Client'} • ${l.status || 'New'}`,
+        syncStatus: l.sync_status || 'pending',
+        updatedAt: l.updated_at || ''
+      });
+    }
+
+    const domains = await this.all(
+      `SELECT d.id, d.uuid, d.domain_name, d.sync_status, d.updated_at, c.name as client_name
+       FROM domains d LEFT JOIN clients c ON d.client_id = c.id
+       WHERE d.sync_status = 'pending' AND COALESCE(d.is_deleted, 0) = 0`
+    );
+    for (const d of domains) {
+      items.push({
+        recordType: 'Domain',
+        table: 'domains',
+        id: d.id,
+        uuid: d.uuid || '',
+        displayName: d.domain_name || 'Domain',
+        subtitle: d.client_name || 'Domain Renewal',
+        syncStatus: d.sync_status || 'pending',
+        updatedAt: d.updated_at || ''
+      });
+    }
+
+    const invoices = await this.all(
+      `SELECT i.id, i.uuid, i.invoice_number, i.sync_status, i.updated_at, c.name as client_name
+       FROM invoices i LEFT JOIN clients c ON i.client_id = c.id
+       WHERE i.sync_status = 'pending' AND COALESCE(i.is_deleted, 0) = 0`
+    );
+    for (const inv of invoices) {
+      items.push({
+        recordType: 'Invoice',
+        table: 'invoices',
+        id: inv.id,
+        uuid: inv.uuid || '',
+        displayName: inv.client_name || inv.invoice_number,
+        subtitle: inv.invoice_number,
+        syncStatus: inv.sync_status || 'pending',
+        updatedAt: inv.updated_at || ''
+      });
+    }
+
+    const income = await this.all(
+      `SELECT inc.id, inc.uuid, inc.amount, inc.payment_method, inc.sync_status, inc.updated_at, c.name as client_name
+       FROM income inc LEFT JOIN clients c ON inc.client_id = c.id
+       WHERE inc.sync_status = 'pending' AND COALESCE(inc.is_deleted, 0) = 0`
+    );
+    for (const inc of income) {
+      items.push({
+        recordType: 'Income',
+        table: 'income',
+        id: inc.id,
+        uuid: inc.uuid || '',
+        displayName: inc.client_name || 'Payment',
+        subtitle: `₹${Number(inc.amount || 0).toLocaleString('en-IN')} • ${inc.payment_method || ''}`,
+        syncStatus: inc.sync_status || 'pending',
+        updatedAt: inc.updated_at || ''
+      });
+    }
+
+    return items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  }
+
+  async getSyncHistory(): Promise<SyncHistoryEntry[]> {
+    try {
+      const raw = await this.getSyncMeta('sync_history');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async appendSyncHistory(entry: Omit<SyncHistoryEntry, 'id' | 'timestamp'>): Promise<void> {
+    const existing = await this.getSyncHistory();
+    const next: SyncHistoryEntry[] = [
+      {
+        id: this.newUuid(),
+        timestamp: this.nowIso(),
+        ...entry
+      },
+      ...existing
+    ].slice(0, 30);
+    await this.setSyncMeta('sync_history', JSON.stringify(next));
+  }
+
+  async getClientFullProfile(clientId: number): Promise<ClientFullProfile> {
+    const client = await this.get('SELECT * FROM clients WHERE id = ? AND COALESCE(is_deleted, 0) = 0', [clientId]);
+    const domains = await this.all(
+      'SELECT d.*, c.name as client_name FROM domains d LEFT JOIN clients c ON d.client_id = c.id WHERE d.client_id = ? AND COALESCE(d.is_deleted, 0) = 0 ORDER BY d.expiry_date ASC',
+      [clientId]
+    );
+    const income = await this.all(
+      'SELECT i.*, c.name as client_name FROM income i LEFT JOIN clients c ON i.client_id = c.id WHERE i.client_id = ? AND COALESCE(i.is_deleted, 0) = 0 ORDER BY i.payment_date DESC',
+      [clientId]
+    );
+    const invoices = await this.all(
+      'SELECT i.*, c.name as client_name, c.business_name as client_business, c.email as client_email, c.phone as client_phone FROM invoices i LEFT JOIN clients c ON i.client_id = c.id WHERE i.client_id = ? AND COALESCE(i.is_deleted, 0) = 0 ORDER BY i.issue_date DESC',
+      [clientId]
+    );
+    const leads = await this.all(
+      'SELECT l.*, c.name, c.business_name, c.phone, c.email, c.notes FROM leads l INNER JOIN clients c ON l.client_id = c.id WHERE l.client_id = ? AND COALESCE(l.is_deleted, 0) = 0 ORDER BY l.id DESC',
+      [clientId]
+    );
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (const d of domains) {
+      if (d.expiry_date) {
+        const exp = new Date(d.expiry_date);
+        exp.setHours(0, 0, 0, 0);
+        d.days_remaining = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 3600 * 24));
+      } else {
+        d.days_remaining = 999;
+      }
+    }
+
+    const totalPaid = income.reduce((sum: number, item: Income) => sum + Number(item.amount || 0), 0);
+    const pendingInvoiceTotal = invoices
+      .filter((inv: Invoice) => inv.status !== 'Paid')
+      .reduce((sum: number, inv: Invoice) => sum + Number(inv.total || 0), 0);
+
+    return {
+      client: client || null,
+      domains,
+      income,
+      invoices,
+      leads,
+      totalPaid,
+      pendingInvoiceTotal
     };
   }
 }

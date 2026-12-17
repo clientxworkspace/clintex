@@ -1,7 +1,8 @@
-import { Component, OnInit, Output, EventEmitter, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, Input, OnChanges, SimpleChanges, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DatabaseService, Client, Lead, Domain } from '../../services/database.service';
+import { UiFeedbackService } from '../../services/ui-feedback.service';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -14,6 +15,8 @@ import { IconComponent } from '../icon/icon.component';
 export class ClientsComponent implements OnInit, OnChanges {
   @Input() searchQuery: string = '';
   @Output() navigate = new EventEmitter<string>();
+  @ViewChild('firstClientInput') firstClientInput?: ElementRef<HTMLInputElement>;
+
   clients: Client[] = [];
   filteredClients: Client[] = [];
   leads: Lead[] = [];
@@ -34,7 +37,10 @@ export class ClientsComponent implements OnInit, OnChanges {
     next_follow_up: new Date().toISOString().slice(0, 16)
   };
 
-  constructor(private db: DatabaseService) {}
+  constructor(
+    private db: DatabaseService,
+    private ui: UiFeedbackService
+  ) {}
 
   ngOnInit() {
     this.loadClients();
@@ -75,22 +81,30 @@ export class ClientsComponent implements OnInit, OnChanges {
 
   getClientLeads(clientId?: number): Lead[] {
     if (!clientId) return [];
-    return this.leads.filter(l => l.client_id === clientId);
+    return this.leads.filter((l) => l.client_id === clientId);
   }
 
   getClientDomains(clientId?: number): Domain[] {
     if (!clientId) return [];
-    return this.domains.filter(d => d.client_id === clientId);
+    return this.domains.filter((d) => d.client_id === clientId);
   }
 
-  addClientAsLead(client: Client) {
-    this.db.pendingLeadPreFill = {
-      client_id: client.id,
-      name: client.name,
-      phone: client.phone || '',
-      email: client.email || ''
-    };
-    this.navigate.emit('leads');
+  getInitials(name?: string): string {
+    if (!name) return 'CX';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  }
+
+  openClientDetail(client: Client) {
+    this.ui.openRecordDetail({
+      type: 'client',
+      clientId: client.id,
+      recordId: client.id,
+      record: client,
+      onEdit: (_type, rec) => this.openEditModal(rec),
+      onDelete: (_type, rec) => this.deleteClient(rec.id, rec.name)
+    });
   }
 
   filterClients() {
@@ -99,7 +113,7 @@ export class ClientsComponent implements OnInit, OnChanges {
     } else {
       const q = this.searchQuery.toLowerCase();
       this.filteredClients = this.clients.filter(
-        c =>
+        (c) =>
           c.name.toLowerCase().includes(q) ||
           (c.business_name && c.business_name.toLowerCase().includes(q)) ||
           (c.email && c.email.toLowerCase().includes(q)) ||
@@ -131,6 +145,7 @@ export class ClientsComponent implements OnInit, OnChanges {
       next_follow_up: new Date().toISOString().slice(0, 16)
     };
     this.showModal = true;
+    setTimeout(() => this.firstClientInput?.nativeElement.focus(), 60);
   }
 
   openEditModal(client: Client) {
@@ -138,8 +153,7 @@ export class ClientsComponent implements OnInit, OnChanges {
     this.currentClient = { ...client };
     this.currentStep = 1;
 
-    // Check if client already has an associated lead
-    const existingLeads = this.leads.filter(l => l.client_id === client.id);
+    const existingLeads = this.leads.filter((l) => l.client_id === client.id);
     if (existingLeads.length > 0) {
       const firstLead = existingLeads[0];
       this.createAssociatedLead = true;
@@ -161,6 +175,7 @@ export class ClientsComponent implements OnInit, OnChanges {
       };
     }
     this.showModal = true;
+    setTimeout(() => this.firstClientInput?.nativeElement.focus(), 60);
   }
 
   closeModal() {
@@ -170,7 +185,7 @@ export class ClientsComponent implements OnInit, OnChanges {
   nextStep() {
     if (this.currentStep === 1) {
       if (!this.currentClient.name.trim()) {
-        alert('Client Name / Profession is required!');
+        this.ui.toast('Client Name / Profession is required.', 'warning');
         return;
       }
       this.currentStep = 2;
@@ -185,7 +200,7 @@ export class ClientsComponent implements OnInit, OnChanges {
 
   async saveClient() {
     if (!this.currentClient.name.trim()) {
-      alert('Client Name is required!');
+      this.ui.toast('Client Name is required.', 'warning');
       return;
     }
 
@@ -193,9 +208,8 @@ export class ClientsComponent implements OnInit, OnChanges {
       if (this.isEditMode && this.currentClient.id !== undefined) {
         await this.db.updateClient(this.currentClient as Client);
         if (this.createAssociatedLead) {
-          const existingLeads = this.leads.filter(l => l.client_id === this.currentClient.id);
+          const existingLeads = this.leads.filter((l) => l.client_id === this.currentClient.id);
           if (existingLeads.length > 0) {
-            // Update the existing lead instead of creating a duplicate
             const firstLead = existingLeads[0];
             await this.db.updateLead({
               id: firstLead.id,
@@ -206,7 +220,6 @@ export class ClientsComponent implements OnInit, OnChanges {
               next_follow_up: this.leadFields.next_follow_up
             });
           } else {
-            // Add a new lead if they check it for the first time
             await this.db.addLead({
               client_id: this.currentClient.id,
               source: this.leadFields.source,
@@ -215,10 +228,8 @@ export class ClientsComponent implements OnInit, OnChanges {
               next_follow_up: this.leadFields.next_follow_up
             });
           }
-        } else {
-          // If they unchecked it, we can either keep or delete it.
-          // Keeping the lead is safer to prevent accidental deletions of lead history.
         }
+        this.ui.toast('Client updated successfully.', 'success');
       } else {
         const clientId = await this.db.addClient(this.currentClient as Omit<Client, 'id'>);
         if (this.createAssociatedLead) {
@@ -230,24 +241,32 @@ export class ClientsComponent implements OnInit, OnChanges {
             next_follow_up: this.leadFields.next_follow_up
           });
         }
+        this.ui.toast('Client added successfully.', 'success');
       }
       this.showModal = false;
       this.loadClients();
     } catch (error) {
       console.error('Error saving client:', error);
-      alert('Error saving client data.');
+      this.ui.toast('Error saving client data.', 'error');
     }
   }
 
   async deleteClient(id: number, name: string) {
-    if (confirm(`Are you sure you want to delete client "${name}"? This will delete all associated domains, income, and invoices.`)) {
-      try {
-        await this.db.deleteClient(id);
-        this.loadClients();
-      } catch (error) {
-        console.error('Error deleting client:', error);
-        alert('Error deleting client.');
-      }
+    const ok = await this.ui.confirm({
+      title: `Delete "${name}"?`,
+      message: 'This will remove the client along with associated domains and leads from your workspace.',
+      confirmText: 'Delete Client',
+      tone: 'danger'
+    });
+    if (!ok) return;
+
+    try {
+      await this.db.deleteClient(id);
+      this.ui.toast(`Deleted client "${name}".`, 'success');
+      this.loadClients();
+    } catch (error) {
+      console.error('Error deleting client:', error);
+      this.ui.toast('Error deleting client.', 'error');
     }
   }
 }

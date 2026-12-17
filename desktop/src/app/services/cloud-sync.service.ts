@@ -424,6 +424,34 @@ export class CloudSyncService implements OnDestroy {
           ? `Synced (${pushedCount} uploaded, ${pulledCount} downloaded)`
           : 'Up to date with MongoDB Atlas';
 
+      if (pushedCount > 0) {
+        await this.db.appendSyncHistory({
+          direction: 'SQLite → MongoDB Atlas',
+          recordType: forceFullUpload ? 'Full Workspace Sync' : 'Pending Changes',
+          recordsProcessed: pushedCount,
+          status: 'synced',
+          message: msg
+        });
+      }
+      if (pulledCount > 0) {
+        await this.db.appendSyncHistory({
+          direction: 'MongoDB Atlas → SQLite',
+          recordType: 'Cloud Updates',
+          recordsProcessed: pulledCount,
+          status: 'synced',
+          message: msg
+        });
+      }
+      if (pushedCount === 0 && pulledCount === 0) {
+        await this.db.appendSyncHistory({
+          direction: 'Automated Cloud Check',
+          recordType: 'All Collections',
+          recordsProcessed: 0,
+          status: 'synced',
+          message: msg
+        });
+      }
+
       this.updateStatus({
         state: 'synced',
         lastSyncAt: syncTimestamp,
@@ -435,6 +463,13 @@ export class CloudSyncService implements OnDestroy {
     } catch (err: any) {
       console.error('Cloud sync failed:', err);
       const pendingCount = await this.db.getPendingCount();
+      await this.db.appendSyncHistory({
+        direction: 'SQLite ↔ MongoDB Atlas',
+        recordType: 'Sync Attempt',
+        recordsProcessed: 0,
+        status: 'error',
+        message: err.message || 'Network error'
+      }).catch(() => {});
       this.updateStatus({
         state: 'error',
         pendingCount,

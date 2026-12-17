@@ -66,139 +66,113 @@
 
 <!-- MAIN WORKSPACE -->
 <div class="app-container" *ngIf="isUnlocked">
-  <!-- Left Sidebar Panel (dark surface -> brand-dark.png) -->
-  <aside class="sidebar">
-    <div>
-      <div class="sidebar-brand" style="justify-content: center; padding-bottom: 20px; padding-top: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);">
-        <img src="assets/brand/brand-dark.png" alt="ClientX" style="height: 44px; max-width: 100%; object-fit: contain;">
-      </div>
-
-      <nav class="sidebar-menu">
-        <li class="menu-item" [class.active]="currentTab === 'dashboard'" (click)="switchTab('dashboard')">
-          <div class="menu-link-group">
-            <app-icon name="dashboard" [size]="18"></app-icon>
-            <span>Dashboard</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'dashboard'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-
-        <li class="menu-item" [class.active]="currentTab === 'clients'" (click)="switchTab('clients')">
-          <div class="menu-link-group">
-            <app-icon name="clients" [size]="18"></app-icon>
-            <span>Clients</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'clients'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-
-        <li class="menu-item" [class.active]="currentTab === 'leads'" (click)="switchTab('leads')">
-          <div class="menu-link-group">
-            <app-icon name="user" [size]="18"></app-icon>
-            <span>Leads</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'leads'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-
-        <li class="menu-item" [class.active]="currentTab === 'domains'" (click)="switchTab('domains')">
-          <div class="menu-link-group">
-            <app-icon name="domains" [size]="18"></app-icon>
-            <span>Domains</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'domains'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-
-        <li class="menu-item" [class.active]="currentTab === 'income'" (click)="switchTab('income')">
-          <div class="menu-link-group">
-            <app-icon name="income" [size]="18"></app-icon>
-            <span>Income</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'income'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-
-        <li class="menu-item" [class.active]="currentTab === 'invoices'" (click)="switchTab('invoices')">
-          <div class="menu-link-group">
-            <app-icon name="invoices" [size]="18"></app-icon>
-            <span>Invoices</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'invoices'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-
-        <li class="menu-item" [class.active]="currentTab === 'settings'" (click)="switchTab('settings')">
-          <div class="menu-link-group">
-            <app-icon name="settings" [size]="18"></app-icon>
-            <span>Settings</span>
-          </div>
-          <app-icon *ngIf="currentTab === 'settings'" name="chevron-right" [size]="10" color="#3b82f6"></app-icon>
-        </li>
-      </nav>
-    </div>
-
-    <div>
-      <!-- Quick Add Section -->
-      <div class="quick-add-container">
-        <button class="quick-add-btn" (click)="toggleQuickAddMenu()">
-          <span style="display: flex; align-items: center; gap: 8px;">
-            <app-icon name="plus" [size]="14"></app-icon>
-            Quick Add
-          </span>
-          <app-icon name="chevron-right" [size]="10" style="transform: rotate(90deg);"></app-icon>
-        </button>
-
-        <div class="quick-add-dropdown" *ngIf="showQuickAddMenu">
-          <div class="quick-add-item" (click)="triggerQuickAdd('lead')">
-            <app-icon name="user" [size]="14"></app-icon>
-            <span>New Lead</span>
-          </div>
-          <div class="quick-add-item" (click)="triggerQuickAdd('client')">
-            <app-icon name="clients" [size]="14"></app-icon>
-            <span>New Client</span>
-          </div>
-          <div class="quick-add-item" (click)="triggerQuickAdd('domain')">
-            <app-icon name="domains" [size]="14"></app-icon>
-            <span>New Domain</span>
-          </div>
-          <div class="quick-add-item" (click)="triggerQuickAdd('income')">
-            <app-icon name="income" [size]="14"></app-icon>
-            <span>Record Income</span>
-          </div>
-          <div class="quick-add-item" (click)="triggerQuickAdd('invoice')">
-            <app-icon name="invoices" [size]="14"></app-icon>
-            <span>Create Invoice</span>
-          </div>
+  <!-- Left Sidebar Panel (ONLY 1 ClientX logo in the entire workspace, placed on top here) -->
+  <aside class="sidebar" [class.collapsed]="isDashboardExpanded">
+    <div class="sidebar-inner">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <img src="assets/brand/brand-dark.png" alt="ClientX" class="sidebar-logo-img">
         </div>
-      </div>
 
-      <!-- Profile Bottom Card -->
-      <div class="sidebar-profile" (click)="toggleProfileMenu()">
-        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-          <img src="assets/brand/logo-dark.png" alt="CX" style="width: 34px; height: 34px; object-fit: contain; flex-shrink: 0;">
-          <div class="profile-info" style="min-width: 0;">
-            <div class="profile-name" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-              {{ cloudStatus.userEmail || 'Local Admin' }}
+        <nav class="sidebar-menu">
+          <li
+            *ngFor="let tab of navTabs"
+            class="menu-item"
+            [class.active]="currentTab === tab.id"
+            (click)="switchTab(tab.id)">
+            <div class="menu-link-group">
+              <app-icon [name]="tab.icon" [size]="18"></app-icon>
+              <span>{{ tab.label }}</span>
             </div>
-            <div class="profile-role">{{ cloudStatus.isAuthenticated ? 'Cloud Connected' : 'Offline Mode' }}</div>
+            <app-icon *ngIf="currentTab === tab.id" name="chevron-right" [size]="12" color="#60a5fa"></app-icon>
+          </li>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <!-- Quick Add Section -->
+        <div class="quick-add-container">
+          <button type="button" class="quick-add-btn" (click)="toggleQuickAddMenu()">
+            <span style="display: flex; align-items: center; gap: 8px;">
+              <app-icon name="plus" [size]="14"></app-icon>
+              Quick Add
+            </span>
+            <app-icon name="chevron-right" [size]="11" style="transform: rotate(90deg);"></app-icon>
+          </button>
+
+          <div class="quick-add-dropdown" *ngIf="showQuickAddMenu">
+            <div class="quick-add-item" (click)="triggerQuickAdd('lead')">
+              <app-icon name="user" [size]="14"></app-icon>
+              <span>New Lead</span>
+            </div>
+            <div class="quick-add-item" (click)="triggerQuickAdd('client')">
+              <app-icon name="clients" [size]="14"></app-icon>
+              <span>New Client</span>
+            </div>
+            <div class="quick-add-item" (click)="triggerQuickAdd('domain')">
+              <app-icon name="domains" [size]="14"></app-icon>
+              <span>New Domain</span>
+            </div>
+            <div class="quick-add-item" (click)="triggerQuickAdd('income')">
+              <app-icon name="income" [size]="14"></app-icon>
+              <span>Record Income</span>
+            </div>
+            <div class="quick-add-item" (click)="triggerQuickAdd('invoice')">
+              <app-icon name="invoices" [size]="14"></app-icon>
+              <span>Create Invoice</span>
+            </div>
           </div>
         </div>
-        <app-icon name="chevron-right" [size]="12" style="transform: rotate(90deg);" color="rgba(255,255,255,0.4)"></app-icon>
-      </div>
 
-      <div class="profile-dropdown" *ngIf="showProfileMenu">
-        <div class="quick-add-item" (click)="switchTab('settings')">
-          <app-icon name="settings" [size]="14"></app-icon>
-          <span>Cloud & Settings</span>
+        <!-- Storage & Sync Status Card (matching reference) -->
+        <div class="sidebar-storage-card">
+          <div class="storage-row">
+            <div>
+              <div class="storage-title">SQLite Local</div>
+              <div class="storage-sub">Active • Primary</div>
+            </div>
+            <span class="status-dot-sm green"></span>
+          </div>
+          <div class="storage-row">
+            <div>
+              <div class="storage-title">MongoDB Atlas</div>
+              <div class="storage-sub">{{ cloudStatus.isAuthenticated ? (cloudStatus.isOnline ? 'Connected' : 'Offline') : 'Not Linked' }}</div>
+            </div>
+            <span class="status-dot-sm" [ngClass]="cloudStatus.isAuthenticated && cloudStatus.isOnline ? 'blue' : 'amber'"></span>
+          </div>
         </div>
-        <div class="quick-add-item" (click)="lockWorkspace()">
-          <app-icon name="lock" [size]="14"></app-icon>
-          <span>Lock / Sign Out</span>
-        </div>
-      </div>
 
-      <!-- Work Mode Theme Toggle -->
-      <div class="work-mode-container">
-        <span class="work-mode-label">Work Mode</span>
-        <div class="theme-switch" (click)="toggleTheme()">
-          <div class="theme-switch-handle" [class.dark]="isDarkMode">
-            <app-icon *ngIf="!isDarkMode" name="sun" [size]="10" color="#2563eb"></app-icon>
-            <app-icon *ngIf="isDarkMode" name="moon" [size]="10" color="#0284c7"></app-icon>
+        <!-- Profile Bottom Card (No duplicate logo — clean user avatar initials) -->
+        <div class="sidebar-profile" (click)="toggleProfileMenu()">
+          <div class="profile-left">
+            <div class="profile-avatar">{{ getUserInitials() }}</div>
+            <div class="profile-info">
+              <div class="profile-name">{{ getUserDisplayName() }}</div>
+              <div class="profile-role">{{ cloudStatus.isAuthenticated ? 'Cloud Connected' : 'Offline Mode' }}</div>
+            </div>
+          </div>
+          <app-icon name="chevron-right" [size]="12" style="transform: rotate(90deg);" color="rgba(255,255,255,0.45)"></app-icon>
+        </div>
+
+        <div class="profile-dropdown" *ngIf="showProfileMenu">
+          <div class="quick-add-item" (click)="switchTab('backup')">
+            <app-icon name="backup" [size]="14"></app-icon>
+            <span>Cloud & Backup</span>
+          </div>
+          <div class="quick-add-item" (click)="lockWorkspace()">
+            <app-icon name="lock" [size]="14"></app-icon>
+            <span>Lock / Sign Out</span>
+          </div>
+        </div>
+
+        <!-- Work Mode Theme Toggle -->
+        <div class="work-mode-container">
+          <span class="work-mode-label">Work Mode</span>
+          <div class="theme-switch" (click)="toggleTheme()" [title]="isDarkMode ? 'Switch to Light Theme' : 'Switch to Dark Theme'">
+            <div class="theme-switch-handle" [class.dark]="isDarkMode">
+              <app-icon *ngIf="!isDarkMode" name="sun" [size]="10" color="#2563eb"></app-icon>
+              <app-icon *ngIf="isDarkMode" name="moon" [size]="10" color="#38bdf8"></app-icon>
+            </div>
           </div>
         </div>
       </div>
@@ -207,25 +181,88 @@
 
   <!-- Right Main Panel -->
   <main class="main-panel">
+    <!-- EXPANDED MODE TOP FILTER NAV BAR (Smooth slow slide-down when sidebar slides left) -->
+    <header class="expanded-topbar" [class.visible]="isDashboardExpanded">
+      <div class="expanded-topbar-inner">
+        <div class="expanded-left">
+          <button
+            type="button"
+            class="expand-toggle-btn"
+            (click)="toggleExpandDashboard()"
+            title="Restore Sidebar">
+            <app-icon name="panel-left-open" [size]="16"></app-icon>
+          </button>
+
+          <!-- Top Navigation Filter Pills -->
+          <nav class="top-nav-pills" aria-label="Section Navigation">
+            <button
+              type="button"
+              *ngFor="let tab of navTabs"
+              class="top-nav-pill"
+              [class.active]="currentTab === tab.id"
+              (click)="switchTab(tab.id)">
+              <app-icon [name]="tab.icon" [size]="14"></app-icon>
+              <span>{{ tab.label }}</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="expanded-right">
+          <span class="top-status-pill green">
+            <span class="dot"></span>
+            SQLite Local
+          </span>
+          <span class="top-status-pill" [ngClass]="cloudStatus.state === 'synced' || cloudStatus.isAuthenticated ? 'blue' : 'amber'">
+            <app-icon name="cloud" [size]="12"></app-icon>
+            {{ cloudStatus.state === 'synced' ? 'Atlas Synced' : (cloudStatus.isAuthenticated ? 'Atlas Ready' : 'Offline') }}
+          </span>
+          <button type="button" class="top-utility-btn" (click)="switchTab('backup')">
+            Backup / Export
+          </button>
+          <button
+            type="button"
+            class="top-sync-btn"
+            (click)="triggerManualSync()"
+            [disabled]="cloudStatus.state === 'syncing'">
+            <app-icon [name]="cloudStatus.state === 'syncing' ? 'refresh' : 'refresh'" [size]="14" color="white"></app-icon>
+            <span>{{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Sync Now' }}</span>
+          </button>
+          <button type="button" class="top-icon-circle" (click)="toggleTheme()" [title]="isDarkMode ? 'Light Theme' : 'Dark Theme'">
+            <app-icon [name]="isDarkMode ? 'sun' : 'moon'" [size]="15"></app-icon>
+          </button>
+          <button type="button" class="top-icon-circle" (click)="openCloudSearch()" title="Search Cloud">
+            <app-icon name="search" [size]="15"></app-icon>
+          </button>
+        </div>
+      </div>
+    </header>
+
     <div class="page-container">
-      <!-- Section Header Card -->
+      <!-- Unified Section Header Card (No duplicate logo! Uses clean relatable no-bg SVG vector icon + Expand button) -->
       <div class="page-header-card">
-        <div class="page-title-group" style="display: flex; align-items: center; gap: 14px;" [ngSwitch]="currentTab">
-          <img
-            [src]="isDarkMode ? 'assets/brand/logo-dark.png' : 'assets/brand/logo-light.png'"
-            alt="ClientX"
-            style="width: 34px; height: 34px; object-fit: contain;">
+        <div class="page-title-group" [ngSwitch]="currentTab">
+          <!-- Relatable transparent no-bg vector emblem per section -->
+          <div class="section-emblem" [ngSwitch]="currentTab">
+            <app-icon *ngSwitchCase="'dashboard'" name="dashboard" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+            <app-icon *ngSwitchCase="'clients'" name="clients" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+            <app-icon *ngSwitchCase="'leads'" name="sparkles" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+            <app-icon *ngSwitchCase="'domains'" name="domains" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+            <app-icon *ngSwitchCase="'income'" name="income" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+            <app-icon *ngSwitchCase="'invoices'" name="invoices" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+            <app-icon *ngSwitchCase="'backup'" name="backup" [size]="24" color="var(--primary)" [strokeWidth]="1.8"></app-icon>
+          </div>
+
           <div *ngSwitchCase="'dashboard'">
-            <h1>Dashboard</h1>
-            <p>Overview of your business</p>
+            <h1>Dashboard Overview</h1>
+            <p>Offline-First Client Platform • SQLite + MongoDB Atlas Sync</p>
           </div>
           <div *ngSwitchCase="'clients'">
             <h1>Clients</h1>
-            <p>Manage and view your customer directory</p>
+            <p>Click any client row for full 360° profile, domains, and ledger</p>
           </div>
           <div *ngSwitchCase="'leads'">
-            <h1>Leads</h1>
-            <p>Manage and track your potential clients</p>
+            <h1>Leads Pipeline</h1>
+            <p>Track prospects, follow-ups, and conversions</p>
           </div>
           <div *ngSwitchCase="'domains'">
             <h1>Domains</h1>
@@ -237,71 +274,76 @@
           </div>
           <div *ngSwitchCase="'invoices'">
             <h1>Invoices</h1>
-            <p>Generate professional PDF invoices and view history</p>
+            <p>Generate professional PDF invoices and inspect client billing</p>
           </div>
-          <div *ngSwitchCase="'settings'">
-            <h1>Settings & Cloud Backup</h1>
-            <p>Manage SQLite storage, MongoDB Atlas sync, and local backups</p>
+          <div *ngSwitchCase="'backup'">
+            <h1>Cloud Sync & Local Backup</h1>
+            <p>Backup / Cloud Sync • SQLite Primary & MongoDB Atlas Replica</p>
           </div>
         </div>
 
-        <!-- Global Search Bar + Cloud Search -->
+        <!-- Global Search Bar + Cloud Search + Expand Dashboard Toggle -->
         <div class="header-search-group">
           <div class="header-search">
             <span class="search-icon">
-              <app-icon name="search" [size]="18"></app-icon>
+              <app-icon name="search" [size]="16"></app-icon>
             </span>
             <input
               #searchInput
               type="text"
-              placeholder="Search local clients, domains, invoices..."
+              [placeholder]="currentTab === 'backup' ? 'Search sync logs...' : 'Search local clients, domains, invoices...'"
               [(ngModel)]="globalSearchQuery"
               (input)="onGlobalSearchChange()">
             <span class="shortcut-badge">Ctrl + K</span>
           </div>
 
-          <button class="cloud-action-btn" (click)="openCloudSearch()" title="Search records stored in MongoDB Atlas">
+          <button type="button" class="cloud-action-btn" (click)="openCloudSearch()" title="Search records stored in MongoDB Atlas">
             <app-icon name="cloud" [size]="15"></app-icon>
             <span>Search Cloud</span>
           </button>
 
           <button
+            type="button"
             class="cloud-action-btn primary"
             (click)="triggerManualSync()"
             [disabled]="cloudStatus.state === 'syncing'"
             [title]="cloudStatus.message">
             <app-icon [name]="cloudStatus.state === 'syncing' ? 'refresh' : 'upload'" [size]="15"></app-icon>
-            <span>{{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Upload to Cloud' }}</span>
+            <span>{{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Sync Now' }}</span>
             <span class="pending-badge" *ngIf="cloudStatus.pendingCount > 0">{{ cloudStatus.pendingCount }}</span>
           </button>
-        </div>
 
-        <div class="header-date-picker">
-          <app-icon name="calendar" [size]="16"></app-icon>
-          <span>{{ todayDate | date:'mediumDate' }}</span>
+          <button
+            type="button"
+            class="cloud-action-btn expand-btn"
+            (click)="toggleExpandDashboard()"
+            [title]="isDashboardExpanded ? 'Show Sidebar' : 'Expand Dashboard (Slide Sidebar Left)'">
+            <app-icon [name]="isDashboardExpanded ? 'minimize' : 'maximize'" [size]="15"></app-icon>
+            <span>{{ isDashboardExpanded ? 'Sidebar' : 'Expand' }}</span>
+          </button>
         </div>
       </div>
 
       <!-- Component Switch Area -->
-      <div [ngSwitch]="currentTab">
-        <app-dashboard *ngSwitchCase="'dashboard'" (navigate)="switchTab($event)" (quickAdd)="triggerQuickAdd($event)"></app-dashboard>
+      <div class="tab-stage" [ngSwitch]="currentTab">
+        <app-dashboard *ngSwitchCase="'dashboard'" [searchQuery]="globalSearchQuery" (navigate)="switchTab($event)" (quickAdd)="triggerQuickAdd($event)"></app-dashboard>
         <app-clients *ngSwitchCase="'clients'" [searchQuery]="globalSearchQuery" (navigate)="switchTab($event)"></app-clients>
         <app-leads *ngSwitchCase="'leads'" [searchQuery]="globalSearchQuery"></app-leads>
         <app-domains *ngSwitchCase="'domains'" [searchQuery]="globalSearchQuery"></app-domains>
         <app-income *ngSwitchCase="'income'" [searchQuery]="globalSearchQuery"></app-income>
         <app-invoices *ngSwitchCase="'invoices'" [searchQuery]="globalSearchQuery"></app-invoices>
-        <app-settings *ngSwitchCase="'settings'"></app-settings>
+        <app-settings *ngSwitchCase="'backup'" [logSearchQuery]="globalSearchQuery"></app-settings>
       </div>
     </div>
 
     <!-- Bottom Footer Status Bar -->
     <footer class="footer-bar">
-      <span>© CLIENTX v{{ appVersion }} — Offline-First SQLite</span>
+      <span>Local Database: SQLite ({{ appVersion }}) • Offline-First Primary • {{ todayDate | date:'mediumDate' }}</span>
       <span class="footer-sync-status">
         <span class="sync-dot" [ngClass]="cloudStatus.state"></span>
         <span>{{ cloudStatus.message }}</span>
         <span *ngIf="cloudStatus.lastSyncAt" style="opacity: 0.75;">
-          • Last sync: {{ cloudStatus.lastSyncAt | date:'short' }}
+          • Last synced: {{ cloudStatus.lastSyncAt | date:'short' }}
         </span>
       </span>
     </footer>
@@ -316,7 +358,7 @@
         <app-icon name="cloud" [size]="18" color="var(--primary)"></app-icon>
         Search Cloud Records (MongoDB Atlas)
       </h3>
-      <button class="close-btn" (click)="closeCloudSearch()">
+      <button type="button" class="close-btn" (click)="closeCloudSearch()">
         <app-icon name="x" [size]="18"></app-icon>
       </button>
     </div>
@@ -416,12 +458,12 @@
   <div class="modal-content update-modal">
     <div class="modal-header">
       <div style="display: flex; align-items: center; gap: 10px;">
-        <img [src]="isDarkMode ? 'assets/brand/logo-dark.png' : 'assets/brand/logo-light.png'" alt="ClientX" style="width: 24px; height: 24px;">
+        <app-icon name="sparkles" [size]="20" color="var(--primary)"></app-icon>
         <h3>
           {{ updateState === 'downloaded' ? 'Update Ready to Install' : 'New Update Available' }}
         </h3>
       </div>
-      <button class="close-btn" (click)="dismissUpdateModal()">
+      <button type="button" class="close-btn" (click)="dismissUpdateModal()">
         <app-icon name="x" [size]="18"></app-icon>
       </button>
     </div>
@@ -438,16 +480,18 @@
       </div>
 
       <div class="update-modal-actions">
-        <button class="btn btn-secondary" (click)="dismissUpdateModal()" [disabled]="updateState === 'downloading'">
+        <button type="button" class="btn btn-secondary" (click)="dismissUpdateModal()" [disabled]="updateState === 'downloading'">
           Later
         </button>
         <button
+          type="button"
           *ngIf="updateState === 'available' || updateState === 'error'"
           class="btn btn-primary"
           (click)="startUpdateDownload()">
           Download & Install (v{{ updateVersion }})
         </button>
         <button
+          type="button"
           *ngIf="updateState === 'downloaded'"
           class="btn btn-primary"
           (click)="installDownloadedUpdate()">
@@ -457,3 +501,9 @@
     </div>
   </div>
 </div>
+
+<!-- GLOBAL INTERACTIVE CLIENT & RECORD 360° DETAIL MODAL -->
+<app-record-detail-modal></app-record-detail-modal>
+
+<!-- GLOBAL NON-BLOCKING TOASTS & CONFIRM DIALOG -->
+<app-ui-overlay></app-ui-overlay>

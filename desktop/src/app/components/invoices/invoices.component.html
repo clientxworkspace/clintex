@@ -2,75 +2,66 @@
   <!-- Header Actions -->
   <div class="table-header-actions">
     <div class="filter-group-row">
-      <!-- Status dropdown -->
       <select class="form-control select-filter" [(ngModel)]="statusFilter" (change)="filterInvoices()">
         <option value="All">All Invoices</option>
         <option value="Paid">Paid</option>
         <option value="Pending">Pending</option>
         <option value="Overdue">Overdue</option>
       </select>
+      <span class="table-hint">Click any invoice row to inspect line items, download PDF, or update status</span>
     </div>
 
-    <!-- Create Button -->
-    <button class="btn btn-primary" (click)="openAddModal()">
+    <button type="button" class="btn btn-primary" (click)="openAddModal()">
       <app-icon name="plus" [size]="16" color="white"></app-icon>
       Create Invoice
     </button>
   </div>
 
-  <!-- Invoices Table Card -->
+  <!-- 4-Column Clickable Invoices Table -->
   <div class="card" style="padding: 0; overflow: hidden;">
     <div class="table-container">
-      <div *ngIf="filteredInvoices.length === 0" style="color: var(--text-dark-muted); text-align: center; padding: 40px;">
-        No invoices found. Click "Create Invoice" to generate one.
+      <div *ngIf="filteredInvoices.length === 0" class="empty-table-illustration">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M18 10H38L48 20V54H18V10Z" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M38 10V20H48" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M24 30H42M24 38H36" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <h4>No invoices found</h4>
+        <p>Click "Create Invoice" to generate a PDF invoice.</p>
       </div>
+
       <table class="custom-table" *ngIf="filteredInvoices.length > 0">
         <thead>
           <tr>
             <th>Invoice #</th>
-            <th>Client Name</th>
-            <th>Issue Date</th>
-            <th>Due Date</th>
-            <th>Subtotal</th>
+            <th>Client</th>
             <th>Total (Inc GST)</th>
             <th>Status</th>
-            <th style="width: 160px;">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let inv of filteredInvoices">
-            <td style="font-weight: 600; color: var(--primary);">{{ inv.invoice_number }}</td>
+          <tr *ngFor="let inv of filteredInvoices" class="clickable-row" (click)="openInvoiceDetail(inv)">
             <td>
-              <div style="font-weight: 600; color: var(--text-dark);">{{ inv.client_name || '—' }}</div>
-              <div style="font-size: 11px; color: var(--text-dark-muted);">{{ inv.client_business || 'Individual' }}</div>
-            </td>
-            <td>{{ inv.issue_date }}</td>
-            <td>{{ inv.due_date || '—' }}</td>
-            <td>{{ formatINR(inv.subtotal) }}</td>
-            <td style="font-weight: 600; color: var(--text-dark);">{{ formatINR(inv.total) }}</td>
-            <td>
-              <select 
-                class="status-select-inline" 
-                [ngClass]="inv.status.toLowerCase()"
-                [ngModel]="inv.status" 
-                (change)="updateInvoiceStatus(inv, $any($event.target).value)">
-                <option value="Paid">Paid</option>
-                <option value="Pending">Pending</option>
-                <option value="Overdue">Overdue</option>
-              </select>
+              <span class="inv-number">{{ inv.invoice_number }}</span>
             </td>
             <td>
-              <div class="actions-cell">
-                <!-- PDF Exporter Action -->
-                <button class="icon-btn icon-btn-download" (click)="downloadPDF(inv)" title="Download PDF">
-                  <app-icon name="download" [size]="14"></app-icon>
-                </button>
-                <button class="icon-btn icon-btn-print" (click)="printPDF(inv)" title="Print Invoice">
-                  <app-icon name="print" [size]="14"></app-icon>
-                </button>
-                <button class="icon-btn icon-btn-delete" (click)="deleteInvoice(inv.id, inv.invoice_number)" title="Delete Invoice">
-                  <app-icon name="trash" [size]="14"></app-icon>
-                </button>
+              <div class="inv-client-name">{{ inv.client_name || '—' }}</div>
+              <div class="inv-client-biz">{{ inv.client_business || 'Individual' }}</div>
+            </td>
+            <td>
+              <span class="inv-total">{{ formatINR(inv.total) }}</span>
+            </td>
+            <td>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span class="badge" [ngClass]="{
+                  'badge-success': inv.status === 'Paid',
+                  'badge-warning': inv.status === 'Pending',
+                  'badge-danger': inv.status === 'Overdue'
+                }">{{ inv.status }}</span>
+                <span class="row-open-hint" style="margin-left: auto;">
+                  <span>Details</span>
+                  <app-icon name="arrow-right" [size]="13"></app-icon>
+                </span>
               </div>
             </td>
           </tr>
@@ -80,29 +71,29 @@
   </div>
 
   <!-- Create Invoice Modal -->
-  <div class="modal-backdrop" *ngIf="showModal">
-    <div class="modal-content" style="max-width: 650px;">
+  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal-content" style="max-width: 650px;" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <h3 style="font-size: 16px; color: var(--text-dark);">Generate New Invoice</h3>
-        <button class="close-btn" (click)="closeModal()">×</button>
+        <h3 style="font-size: 16px;">Generate New Invoice</h3>
+        <button type="button" class="close-btn" (click)="closeModal()">
+          <app-icon name="x" [size]="18"></app-icon>
+        </button>
       </div>
       <div class="modal-body" style="max-height: 65vh;">
         <form (ngSubmit)="saveInvoice()">
-          <!-- Client select and Invoice Number -->
           <div class="form-row">
             <div class="form-group">
               <label>Billed To Client *</label>
               <select class="form-control" [(ngModel)]="currentInvoice.client_id" name="client_id" required>
-                <option *ngFor="let c of clients" [value]="c.id">{{ c.name }} ({{ c.business_name || 'Individual' }})</option>
+                <option *ngFor="let c of clients" [ngValue]="c.id">{{ c.name }} ({{ c.business_name || 'Individual' }})</option>
               </select>
             </div>
             <div class="form-group">
               <label>Invoice Number [Auto]</label>
-              <input type="text" class="form-control" [(ngModel)]="currentInvoice.invoice_number" name="invoice_number" readonly style="background-color: #f1f5f9; color: var(--text-dark-muted); font-weight: 600;">
+              <input type="text" class="form-control" [(ngModel)]="currentInvoice.invoice_number" name="invoice_number" readonly>
             </div>
           </div>
 
-          <!-- Dates Row -->
           <div class="form-row">
             <div class="form-group">
               <label>Issue Date</label>
@@ -114,7 +105,6 @@
             </div>
           </div>
 
-          <!-- Status -->
           <div class="form-group">
             <label>Payment Status</label>
             <select class="form-control" [(ngModel)]="currentInvoice.status" name="status">
@@ -124,10 +114,9 @@
             </select>
           </div>
 
-          <!-- Items list Section -->
           <div class="items-form-section">
             <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--text-dark);">Line Items</h4>
-            
+
             <div class="items-header-row">
               <span>Item Description *</span>
               <span>Qty *</span>
@@ -137,7 +126,14 @@
             </div>
 
             <div class="item-input-row" *ngFor="let item of invoiceItems; let idx = index">
-              <input type="text" class="form-control" [(ngModel)]="item.description" name="desc_{{idx}}" placeholder="Service name" required>
+              <input
+                #firstInvoiceItemInput
+                type="text"
+                class="form-control"
+                [(ngModel)]="item.description"
+                name="desc_{{idx}}"
+                placeholder="Service name"
+                required>
               <input type="number" class="form-control" [(ngModel)]="item.quantity" name="qty_{{idx}}" (input)="onItemsChange()" required min="1">
               <input type="number" class="form-control" [(ngModel)]="item.price" name="price_{{idx}}" (input)="onItemsChange()" required min="0" placeholder="0">
               <span class="item-total-value">{{ formatINR(item.quantity * item.price) }}</span>
@@ -152,25 +148,22 @@
             </button>
           </div>
 
-          <!-- Auto-Calculated Totals -->
-          <div style="border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
-            <div style="font-size: 13px; color: var(--text-dark-secondary);">
-              Subtotal: <span style="font-weight: 600; color: var(--text-dark); margin-left: 10px;">{{ formatINR(currentInvoice.subtotal) }}</span>
+          <div class="totals-summary-box">
+            <div class="total-line">
+              Subtotal: <span>{{ formatINR(currentInvoice.subtotal) }}</span>
             </div>
-            <div style="font-size: 13px; color: var(--text-dark-secondary);">
-              GST (18%): <span style="font-weight: 600; color: var(--text-dark); margin-left: 10px;">{{ formatINR(currentInvoice.total - currentInvoice.subtotal) }}</span>
+            <div class="total-line">
+              GST (18%): <span>{{ formatINR(currentInvoice.total - currentInvoice.subtotal) }}</span>
             </div>
-            <div style="font-size: 15px; color: var(--primary); font-weight: bold; border-top: 1px solid var(--border); padding-top: 8px; width: 220px; text-align: right;">
-              Grand Total: <span style="margin-left: 10px;">{{ formatINR(currentInvoice.total) }}</span>
+            <div class="grand-total-line">
+              Grand Total: <span>{{ formatINR(currentInvoice.total) }}</span>
             </div>
           </div>
         </form>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
-        <button class="btn btn-primary" (click)="saveInvoice()">
-          Generate & Save Invoice
-        </button>
+        <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" (click)="saveInvoice()">Generate & Save Invoice</button>
       </div>
     </div>
   </div>

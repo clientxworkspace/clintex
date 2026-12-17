@@ -1,121 +1,172 @@
 <div class="dashboard-content">
-  <!-- Stat Cards Row -->
+  <!-- Stat Cards Row (4 Clean Metrics matching Image 2) -->
   <div class="stats-grid">
     <!-- Stat 1: Total Clients -->
     <div class="card-dark" (click)="onNavigate('clients')" style="cursor: pointer;">
       <div class="stat-header">
+        <span class="stat-label">Total Clients</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="clients" [size]="20" color="#60a5fa"></app-icon>
+          <app-icon name="clients" [size]="18" color="#60a5fa"></app-icon>
         </div>
       </div>
       <div>
-        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Total Clients</p>
         <h2 class="stat-value">{{ totalClients }}</h2>
+        <p class="stat-subtext positive">{{ activeDomainsCount }} active domains</p>
       </div>
-      <!-- SVG Sparkline decoration -->
       <svg class="sparkline-svg" viewBox="0 0 100 30">
         <path d="M0,25 Q15,10 30,20 T60,5 T90,15 L100,10"></path>
       </svg>
     </div>
 
-    <!-- Stat 2: Active Domains -->
+    <!-- Stat 2: Domains Due -->
     <div class="card-dark" (click)="onNavigate('domains')" style="cursor: pointer;">
       <div class="stat-header">
+        <span class="stat-label">Domains Due</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="domains" [size]="20" color="#34d399"></app-icon>
+          <app-icon name="domains" [size]="18" color="#34d399"></app-icon>
         </div>
       </div>
       <div>
-        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Active Domains</p>
-        <h2 class="stat-value">{{ activeDomainsCount }}</h2>
+        <h2 class="stat-value">{{ domainsDueCount }}</h2>
+        <p class="stat-subtext">Next 30 days & expired</p>
       </div>
       <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #34d399;">
         <path d="M0,20 Q20,28 40,10 T80,18 T100,5"></path>
       </svg>
     </div>
 
-    <!-- Stat 3: Expiring Soon -->
-    <div class="card-dark" (click)="onNavigate('domains')" style="cursor: pointer;">
-      <div class="stat-header">
-        <div class="stat-icon-wrapper">
-          <app-icon name="reminders" [size]="20" color="#fbbf24"></app-icon>
-        </div>
-      </div>
-      <div>
-        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Expiring Soon</p>
-        <h2 class="stat-value">{{ expiringSoonCount }}</h2>
-      </div>
-      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #fbbf24;">
-        <path d="M0,15 L20,15 L40,25 L60,10 L80,20 L100,5"></path>
-      </svg>
-    </div>
-
-    <!-- Stat 4: Monthly Revenue -->
+    <!-- Stat 3: Net Income -->
     <div class="card-dark" (click)="onNavigate('income')" style="cursor: pointer;">
       <div class="stat-header">
+        <span class="stat-label">Net Income</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="income" [size]="20" color="#60a5fa"></app-icon>
+          <app-icon name="income" [size]="18" color="#60a5fa"></app-icon>
         </div>
       </div>
       <div>
-        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Monthly Revenue</p>
-        <h2 class="stat-value">{{ formatINR(monthlyRevenue) }}</h2>
+        <h2 class="stat-value">{{ formatINR(netIncome) }}</h2>
+        <p class="stat-subtext positive">{{ formatINR(monthlyRevenue) }} this month</p>
       </div>
       <svg class="sparkline-svg" viewBox="0 0 100 30">
         <path d="M0,22 Q25,8 50,18 T100,5"></path>
       </svg>
     </div>
 
-    <!-- Stat 5: Pending Renewals -->
-    <div class="card-dark" (click)="onNavigate('domains')" style="cursor: pointer;">
+    <!-- Stat 4: Pending Invoices -->
+    <div class="card-dark" (click)="onNavigate('invoices')" style="cursor: pointer;">
       <div class="stat-header">
+        <span class="stat-label">Pending Invoices</span>
         <div class="stat-icon-wrapper">
-          <app-icon name="expenses" [size]="20" color="#f87171"></app-icon>
+          <app-icon name="invoices" [size]="18" color="#fbbf24"></app-icon>
         </div>
-        <span class="stat-change down" style="color: #f87171; font-size: 11px; font-weight: 600;">
-          <span>{{ pendingRenewalsCount }} pending</span>
-        </span>
       </div>
       <div>
-        <p style="font-size: 11.5px; color: var(--text-light-secondary); font-weight: 500; margin-bottom: 2px;">Pending Renewals</p>
-        <h2 class="stat-value">{{ formatINR(pendingRenewalsAmount) }}</h2>
+        <h2 class="stat-value">{{ pendingInvoicesCount }} Invoices</h2>
+        <p class="stat-subtext">{{ formatINR(pendingInvoicesAmount) }} outstanding</p>
       </div>
-      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #f87171;">
-        <path d="M0,5 Q30,22 60,15 T100,25"></path>
+      <svg class="sparkline-svg" viewBox="0 0 100 30" style="stroke: #fbbf24;">
+        <path d="M0,15 L20,15 L40,25 L60,10 L80,20 L100,5"></path>
       </svg>
     </div>
   </div>
 
-  <!-- Second Row: Charts & Activity / Reminders -->
-  <!-- Second Row: Charts & Lists -->
+  <!-- Second Row: Recent Activity & Record Sync Status (4 Main Clickable Columns) -->
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <div class="activity-card-header">
+      <div>
+        <h3>Recent Activity & Record Sync Status</h3>
+        <p>Click any row to inspect complete client profile and linked records</p>
+      </div>
+      <div class="activity-filter-row">
+        <select class="filter-pill-select" [(ngModel)]="activityFilter" (change)="applyActivityFilter()">
+          <option value="All">All Records</option>
+          <option value="domain">Domains</option>
+          <option value="invoice">Invoices</option>
+          <option value="lead">Leads</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <div *ngIf="filteredActivityRows.length === 0" class="empty-overview-state">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="10" y="14" width="44" height="36" rx="6" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="M20 26H44M20 34H36" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <p>No recent records match your filter. Add a client, domain, or invoice to see activity here.</p>
+      </div>
+
+      <table class="custom-table" *ngIf="filteredActivityRows.length > 0">
+        <thead>
+          <tr>
+            <th>Client & Business</th>
+            <th>Category / Item</th>
+            <th>Date / Due</th>
+            <th>Status & Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of filteredActivityRows" class="clickable-row" (click)="openRowDetail(row)">
+            <td>
+              <div class="row-primary-text">{{ row.clientName }}</div>
+              <div class="row-secondary-text" *ngIf="row.businessName">{{ row.businessName }}</div>
+            </td>
+            <td>
+              <span class="row-item-text">{{ row.itemLabel }}</span>
+            </td>
+            <td>
+              <span class="row-date-text">{{ row.dateLabel }}</span>
+            </td>
+            <td>
+              <div class="status-amount-cell">
+                <span class="amount-chip">{{ row.amountLabel }}</span>
+                <span class="status-chip" [ngClass]="{
+                  'good': row.status === 'Active' || row.status === 'Paid' || row.status === 'Received' || row.status === 'Converted',
+                  'warn': row.status === 'Pending' || row.status === 'In Progress' || row.status === 'Renewal Due' || row.status === 'New',
+                  'bad': row.status === 'Expired' || row.status === 'Overdue' || row.status === 'Lost'
+                }">{{ row.status }}</span>
+                <span class="sync-chip" [class.synced]="row.syncStatus === 'synced'">
+                  {{ row.syncStatus === 'synced' ? 'synced' : 'pending' }}
+                </span>
+                <span class="row-open-hint">
+                  <app-icon name="arrow-right" [size]="13"></app-icon>
+                </span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Third Row: Revenue Trends + Top Clients + Upcoming Follow-Ups -->
   <div class="charts-grid">
     <!-- Chart: Revenue Overview -->
     <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
       <div class="chart-header">
         <div class="chart-title-group">
           <h3>Revenue Overview</h3>
-          <p>Monthly trends of cash inflow and upcoming domain costs</p>
+          <p>Monthly cash inflow vs upcoming domain renewals</p>
         </div>
-        <span style="font-size: 12px; color: var(--text-dark-secondary); font-weight: 600; border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; background: #f8fafc;">
-          Last 6 Months
-        </span>
+        <span class="chart-period-pill">Last 6 Months</span>
       </div>
       <div class="chart-container">
         <canvas #revenueChart></canvas>
       </div>
     </div>
 
-    <!-- Table: Top Clients -->
+    <!-- Top Clients (Clickable) -->
     <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
       <div class="table-card-header" style="margin-bottom: 12px;">
         <h3>Top Clients</h3>
-        <button class="link-btn" (click)="onNavigate('clients')">View All</button>
+        <button type="button" class="link-btn" (click)="onNavigate('clients')">View All</button>
       </div>
       <div class="top-clients-list" style="flex-grow: 1;">
-        <div *ngIf="topClients.length === 0" style="color: var(--text-dark-muted); font-size: 13px; text-align: center; margin-top: 30px;">
+        <div *ngIf="topClients.length === 0" class="empty-mini-note">
           No payments recorded yet.
         </div>
-        <div class="top-client-item" *ngFor="let tc of topClients; let idx = index">
+        <div class="top-client-item clickable-mini" *ngFor="let tc of topClients; let idx = index" (click)="openClientDetail(tc.clientId)">
           <div class="client-rank-group">
             <div class="client-rank-badge">{{ idx + 1 }}</div>
             <div class="client-rank-details">
@@ -128,26 +179,26 @@
       </div>
     </div>
 
-    <!-- List: Upcoming Reminders (Leads Follow-Up) -->
+    <!-- Upcoming Follow-Ups (Clickable) -->
     <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
       <div class="chart-header" style="margin-bottom: 12px;">
         <div class="chart-title-group">
           <h3>Upcoming Follow-Ups</h3>
         </div>
-        <button class="link-btn" (click)="onNavigate('leads')">View All</button>
+        <button type="button" class="link-btn" (click)="onNavigate('leads')">View All</button>
       </div>
       <div class="reminders-list" style="flex-grow: 1; overflow-y: auto; max-height: 250px;">
-        <div *ngIf="upcomingReminders.length === 0" style="color: var(--text-dark-muted); font-size: 13px; text-align: center; margin-top: 40px;">
+        <div *ngIf="upcomingReminders.length === 0" class="empty-mini-note">
           No upcoming follow-ups.
         </div>
-        <div class="reminder-item" *ngFor="let rem of upcomingReminders" [ngClass]="{'reminder-warning': rem.days_left <= 3}">
+        <div class="reminder-item clickable-mini" *ngFor="let rem of upcomingReminders" [ngClass]="{'reminder-warning': rem.days_left <= 3}" (click)="openLeadDetail(rem)">
           <div class="reminder-info">
             <div class="reminder-domain-icon">
               <app-icon name="calendar" [size]="14"></app-icon>
             </div>
             <div class="reminder-details">
-              <h4 style="font-size: 12.5px; font-weight: 600; color: var(--text-dark);">{{ rem.client_name }}</h4>
-              <p style="font-size: 10.5px; color: var(--text-dark-muted); margin-top: 2px;">{{ rem.formatted_date }}</p>
+              <h4>{{ rem.client_name }}</h4>
+              <p>{{ rem.formatted_date }}</p>
             </div>
           </div>
           <div class="days-tag" [ngClass]="{'red': rem.days_left <= 3, 'green': rem.days_left > 3}">

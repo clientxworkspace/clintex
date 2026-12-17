@@ -1,197 +1,282 @@
-<div class="settings-container">
-  <div class="settings-grid">
-    <!-- Card 1: Cloud Sync & MongoDB Atlas -->
-    <div class="card settings-card">
-      <h3>
-        <app-icon name="cloud" [size]="18" color="var(--primary)"></app-icon>
-        Cloud Backup & Auto-Sync
-      </h3>
-      <p>
-        Automatically synchronize your offline SQLite records to MongoDB Atlas via the secure ClientX API whenever internet connectivity is available.
-      </p>
+<div class="backup-page">
+  <!-- Backup Action Toolbar (Auto-Sync Switch + Sync Now + Utilities) -->
+  <div class="backup-toolbar">
+    <div class="toolbar-meta">
+      <span class="crumb-pill">
+        <app-icon name="database" [size]="13" color="var(--primary)"></app-icon>
+        Primary Local Storage: SQLite
+      </span>
+      <span class="crumb-sub">• {{ stats.counts.clients }} Clients • {{ stats.counts.domains }} Domains • {{ stats.counts.invoices }} Invoices</span>
+    </div>
 
-      <div class="db-info-row">
-        <span class="db-info-label">Sync Status:</span>
-        <span class="status-indicator" [ngClass]="cloudStatus.state === 'synced' ? 'connected' : cloudStatus.state === 'error' ? 'disconnected' : 'testing'">
-          <span class="status-dot"></span>
-          {{ cloudStatus.state | uppercase }}
+    <div class="toolbar-controls">
+      <label class="autosync-pill" title="Toggle automatic background cloud sync">
+        <span>Auto-Sync: <strong>{{ autoSyncEnabled ? 'On' : 'Off' }}</strong></span>
+        <input type="checkbox" [(ngModel)]="autoSyncEnabled" (change)="onAutoSyncToggle()" hidden>
+        <span class="pill-switch" [class.on]="autoSyncEnabled">
+          <span class="pill-knob"></span>
+        </span>
+      </label>
+
+      <button type="button" class="btn btn-primary sync-now-btn" (click)="manualSync(false)" [disabled]="cloudStatus.state === 'syncing'">
+        <app-icon name="refresh" [size]="15" color="white"></app-icon>
+        <span>{{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Sync Now' }}</span>
+      </button>
+
+      <button type="button" class="btn btn-secondary" (click)="showUtilitiesDrawer = !showUtilitiesDrawer">
+        <app-icon name="settings" [size]="15"></app-icon>
+        <span>{{ showUtilitiesDrawer ? 'Hide Config' : 'Cloud & Tools' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Row 1: 3 Status Summary Cards (Exact match to Image 1) -->
+  <div class="backup-kpi-grid">
+    <!-- Card 1: SQLite Local Database -->
+    <div class="backup-card kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-title">SQLite Local Database</span>
+        <span class="live-dot" [class.connected]="dbStatus === 'Connected'" [class.disconnected]="dbStatus === 'Disconnected'"></span>
+      </div>
+      <div class="kpi-metric-row">
+        <span class="kpi-big">{{ stats.totalRecords | number }}</span>
+        <span class="kpi-unit">records</span>
+      </div>
+      <div class="kpi-sub">{{ getEstimatedSizeLabel() }} • SQLite v3 • 100% Local Primary</div>
+    </div>
+
+    <!-- Card 2: MongoDB Atlas Cloud Replica -->
+    <div class="backup-card kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-title">MongoDB Atlas Cloud Replica</span>
+        <button type="button" class="icon-refresh-btn" (click)="manualSync(false)" [disabled]="cloudStatus.state === 'syncing'" title="Sync Now">
+          <app-icon name="refresh" [size]="16" color="var(--primary)"></app-icon>
+        </button>
+      </div>
+      <div class="kpi-status-row">
+        <span class="atlas-pill" [ngClass]="{
+          'connected': cloudStatus.isAuthenticated && cloudStatus.isOnline,
+          'offline': !cloudStatus.isOnline,
+          'unauth': !cloudStatus.isAuthenticated && cloudStatus.isOnline
+        }">
+          {{ cloudStatus.isAuthenticated ? (cloudStatus.isOnline ? 'Connected' : 'Offline') : 'Not Linked' }}
+        </span>
+        <span class="synced-ago">{{ getRelativeLastSync() }}</span>
+      </div>
+      <div class="kpi-sub">{{ stats.syncedRecords | number }} records synchronized</div>
+    </div>
+
+    <!-- Card 3: Pending Upload Queue -->
+    <div class="backup-card kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-title">Pending Upload Queue</span>
+        <span class="queue-alert-icon" [class.clear]="pendingItems.length === 0">
+          <app-icon [name]="pendingItems.length > 0 ? 'alert-triangle' : 'check-circle'" [size]="18"></app-icon>
         </span>
       </div>
+      <div class="kpi-metric-row">
+        <span class="kpi-big">{{ pendingItems.length }}</span>
+      </div>
+      <div class="kpi-sub">Records pending cloud upload</div>
+    </div>
+  </div>
 
-      <div class="db-info-row">
-        <span class="db-info-label">Last Successful Sync:</span>
-        <span class="db-info-value" style="font-family: inherit;">
-          {{ cloudStatus.lastSyncAt ? (cloudStatus.lastSyncAt | date:'medium') : 'Never' }}
-        </span>
+  <!-- Row 2: Pending Upload Queue (Left) + Local Backup & Restore (Right) -->
+  <div class="backup-split-grid">
+    <!-- Left Card: Pending Upload Queue -->
+    <div class="backup-card queue-card">
+      <div class="card-heading-row">
+        <h3>Pending Upload Queue</h3>
+        <span class="queue-count-badge" *ngIf="pendingItems.length > 0">{{ pendingItems.length }} pending</span>
       </div>
 
-      <div class="db-info-row">
-        <span class="db-info-label">Pending Local Changes:</span>
-        <span class="db-info-value">{{ cloudStatus.pendingCount }}</span>
+      <div class="queue-table-wrap" *ngIf="pendingItems.length > 0">
+        <table class="backup-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Uuid</th>
+              <th>Status</th>
+              <th style="text-align: right;"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of pendingItems | slice:0:6">
+              <td>
+                <div class="queue-type">{{ item.recordType }}</div>
+                <div class="queue-sub">{{ item.displayName }}</div>
+              </td>
+              <td class="mono-uuid" [title]="item.uuid">{{ shortUuid(item.uuid) }}</td>
+              <td>
+                <span class="pending-status-pill">pending_upload</span>
+              </td>
+              <td style="text-align: right;">
+                <button type="button" class="push-btn" (click)="manualSync(false)" [disabled]="cloudStatus.state === 'syncing'">
+                  Push
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="form-group-stack">
-        <label class="field-label">Backend API URL (Local or Vercel)</label>
-        <div class="inline-field">
-          <input type="text" class="form-control" [(ngModel)]="apiUrlInput" placeholder="https://your-api.vercel.app">
-          <button class="btn btn-secondary" (click)="saveApiUrl()">Save URL</button>
-        </div>
+      <!-- Empty Queue Transparent SVG State -->
+      <div class="queue-empty-state" *ngIf="pendingItems.length === 0">
+        <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M18 42H47C51.4183 42 55 38.4183 55 34C55 29.8579 51.8529 26.4494 47.8195 26.0402C46.5297 19.2089 40.5306 14 33.3 14C25.1262 14 18.5 20.6262 18.5 28.8C18.5 29.2116 18.5168 29.6194 18.5498 30.0226C14.8442 30.6788 12 33.9144 12 37.8C12 40.1196 14.6863 42 18 42Z" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27 31L31.5 35.5L40 26.5" stroke="#10b981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="empty-title">Upload Queue Clear</div>
+        <div class="empty-sub">All local SQLite changes are synchronized with MongoDB Atlas.</div>
       </div>
+    </div>
 
-      <div *ngIf="!cloudStatus.isAuthenticated" class="form-group-stack" style="margin-top: 12px;">
-        <label class="field-label">Sign In to Cloud Sync</label>
-        <input type="email" class="form-control" [(ngModel)]="loginEmail" placeholder="clientx.workspace@gmail.com">
-        <input type="password" class="form-control" [(ngModel)]="loginPassword" placeholder="Password">
-        <button class="btn btn-primary" (click)="signInToCloud()" [disabled]="cloudAuthLoading">
-          <app-icon name="lock" [size]="14" color="white"></app-icon>
-          {{ cloudAuthLoading ? 'Signing in...' : 'Connect Cloud Account' }}
+    <!-- Right Card: Local Backup & Restore -->
+    <div class="backup-card restore-card">
+      <div class="card-heading-row">
+        <h3>Local Backup & Restore</h3>
+        <button type="button" class="link-toggle-btn" (click)="showEncryptionOptions = !showEncryptionOptions">
+          <app-icon name="lock" [size]="13"></app-icon>
+          <span>{{ showEncryptionOptions ? 'Hide AES-256' : 'AES-256 Lock' }}</span>
         </button>
       </div>
 
-      <div *ngIf="cloudStatus.isAuthenticated" class="connected-cloud-box">
-        <div class="db-info-row" style="margin-bottom: 10px;">
-          <span class="db-info-label">Signed in as:</span>
-          <span class="db-info-value">{{ cloudStatus.userEmail }}</span>
-        </div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" [(ngModel)]="autoSyncEnabled" (change)="onAutoSyncToggle()">
-          <span>Enable automatic background sync when online</span>
-        </label>
-
-        <div class="actions-group" style="margin-top: 10px;">
-          <button class="btn btn-primary" (click)="manualSync(false)" [disabled]="cloudStatus.state === 'syncing'" style="flex: 1;">
-            <app-icon name="upload" [size]="14" color="white"></app-icon>
-            {{ cloudStatus.state === 'syncing' ? 'Syncing...' : 'Upload to Cloud' }}
-          </button>
-          <button class="btn btn-secondary" (click)="manualSync(true)" [disabled]="cloudStatus.state === 'syncing'">
-            Full Re-Sync
-          </button>
-          <button class="btn btn-secondary" (click)="signOutCloud()">Sign Out</button>
-        </div>
+      <div class="export-btn-row">
+        <button type="button" class="export-btn" (click)="exportJsonBackup()" [disabled]="backupBusy">
+          <app-icon name="download" [size]="15"></app-icon>
+          <span>{{ backupEncryptionPassword.trim() ? 'Export Encrypted' : 'Export JSON' }}</span>
+        </button>
+        <button type="button" class="export-btn" (click)="exportCsvBackup()" [disabled]="backupBusy">
+          <app-icon name="download" [size]="15"></app-icon>
+          <span>Export CSV</span>
+        </button>
       </div>
 
-      <div class="feedback-msg success" *ngIf="cloudFeedback">{{ cloudFeedback }}</div>
-      <div class="feedback-msg error" *ngIf="cloudError">{{ cloudError }}</div>
-    </div>
-
-    <!-- Card 2: Export & Import Local Backups -->
-    <div class="card settings-card">
-      <h3>
-        <app-icon name="download" [size]="18" color="var(--primary)"></app-icon>
-        Backup Export & Restore
-      </h3>
-      <p>
-        Download a complete local backup in JSON or CSV format, or restore a previous backup into SQLite without creating duplicate records.
-      </p>
-
-      <div class="form-group-stack">
-        <label class="field-label">Optional Encryption Password (AES-256 for .cxbackup)</label>
+      <!-- Optional AES-256 Password Drawer -->
+      <div class="encryption-fields" *ngIf="showEncryptionOptions">
         <input
           type="password"
           class="form-control"
           [(ngModel)]="backupEncryptionPassword"
-          placeholder="Leave blank for plain JSON export">
-      </div>
-
-      <div class="actions-group" style="margin-top: 12px;">
-        <button class="btn btn-primary" (click)="exportJsonBackup()" [disabled]="backupBusy" style="flex: 1;">
-          <app-icon name="download" [size]="14" color="white"></app-icon>
-          {{ backupEncryptionPassword.trim() ? 'Export Encrypted' : 'Export JSON' }}
-        </button>
-        <button class="btn btn-secondary" (click)="exportCsvBackup()" [disabled]="backupBusy" style="flex: 1;">
-          <app-icon name="download" [size]="14"></app-icon>
-          Export CSV
-        </button>
-      </div>
-
-      <div class="divider-line"></div>
-
-      <div class="form-group-stack">
-        <label class="field-label">Restore From Backup (.json, .csv, .cxbackup)</label>
+          placeholder="Optional export password (.cxbackup)">
         <input
           type="password"
           class="form-control"
           [(ngModel)]="importDecryptionPassword"
-          placeholder="Decryption password (only if importing .cxbackup)">
+          placeholder="Decryption password (only for .cxbackup restore)">
       </div>
 
-      <div class="actions-group" style="margin-top: 10px;">
-        <button class="btn btn-secondary" (click)="importBackupElectron()" [disabled]="backupBusy" style="flex: 1;">
-          <app-icon name="upload" [size]="14"></app-icon>
-          Import Backup File
-        </button>
-        <label class="btn btn-secondary file-picker-label">
-          Browse File
-          <input type="file" accept=".json,.csv,.cxbackup" (change)="onBrowserFileSelected($event)" hidden>
-        </label>
+      <!-- Drag & Drop Restore Zone -->
+      <div
+        class="dropzone-box"
+        [class.drag-over]="isDragOver"
+        (click)="triggerDropzoneBrowse(browserFileInput)"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onFileDrop($event)">
+        <input
+          #browserFileInput
+          type="file"
+          accept=".json,.csv,.cxbackup"
+          (change)="onBrowserFileSelected($event)"
+          hidden>
+        <div class="dropzone-title">Restore from JSON/CSV</div>
+        <div class="dropzone-sub">Drop backup file here or click to browse</div>
       </div>
 
-      <div class="feedback-msg success" *ngIf="backupFeedback">{{ backupFeedback }}</div>
-      <div class="feedback-msg error" *ngIf="backupError">{{ backupError }}</div>
+      <p class="backup-schema-note">
+        Primary local database stored in SQLite. Exported files contain full schema matching uuid, createdAt, updatedAt, and sync_status.
+      </p>
+    </div>
+  </div>
+
+  <!-- Row 3: MongoDB Atlas Sync History Table -->
+  <div class="backup-card history-card">
+    <div class="card-heading-row">
+      <h3>MongoDB Atlas Sync History</h3>
+      <span class="history-count" *ngIf="filteredHistory.length > 0">{{ filteredHistory.length }} entries</span>
     </div>
 
-    <!-- Card 3: Local SQLite Database Status -->
-    <div class="card settings-card">
-      <h3>
-        <app-icon name="settings" [size]="18" color="var(--primary)"></app-icon>
-        Local SQLite Status
-      </h3>
-      <p>
-        ClientX uses an offline-first SQLite database as its primary storage so you can work seamlessly without an internet connection.
-      </p>
-
-      <div class="db-info-row">
-        <span class="db-info-label">Database Connection:</span>
-        <span class="status-indicator" [ngClass]="dbStatus.toLowerCase()">
-          <span class="status-dot"></span>
-          {{ dbStatus }}
-        </span>
-      </div>
-
-      <div class="db-info-row" style="flex-direction: column; align-items: flex-start; gap: 6px;">
-        <span class="db-info-label">Local File Location:</span>
-        <span class="db-info-value" style="font-size: 11px;">{{ dbPath }}</span>
-      </div>
-
-      <div class="db-info-row">
-        <span class="db-info-label">App Version:</span>
-        <span class="db-info-value">v{{ appVersion }}</span>
-      </div>
-
-      <div class="actions-group" style="margin-top: 10px;">
-        <button class="btn btn-secondary" (click)="testConnection()">
-          <app-icon name="search" [size]="14"></app-icon>
-          Re-test Connection
-        </button>
-        <button class="btn btn-secondary" (click)="checkForAppUpdates()" [disabled]="checkingUpdates">
-          <app-icon name="refresh" [size]="14"></app-icon>
-          {{ checkingUpdates ? 'Checking...' : 'Check for Updates' }}
-        </button>
-      </div>
-
-      <div class="feedback-msg success" *ngIf="updateCheckMsg">{{ updateCheckMsg }}</div>
+    <div class="history-table-wrap" *ngIf="filteredHistory.length > 0">
+      <table class="backup-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Sync Direction</th>
+            <th>Record Type</th>
+            <th>Records Processed</th>
+            <th style="text-align: right;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of filteredHistory | slice:0:10">
+            <td class="mono-time">{{ h.timestamp | date:'yyyy-MM-dd HH:mm:ss' }}</td>
+            <td>{{ h.direction }}</td>
+            <td>{{ h.recordType }}</td>
+            <td>{{ h.recordsProcessed }} {{ h.recordsProcessed === 1 ? 'record' : 'records' }}</td>
+            <td style="text-align: right;">
+              <span class="history-status-pill" [class.error]="h.status === 'error'">{{ h.status }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <!-- Card 4: Database Utility Actions -->
-    <div class="card settings-card">
-      <h3>
-        <app-icon name="trash" [size]="18" color="var(--danger)"></app-icon>
-        System Utilities
-      </h3>
-      <p>
-        Manage database lifecycle. You can clear local data when starting fresh, or load mock demonstration data to inspect dashboard charts and sync behavior.
-      </p>
+    <div class="history-empty" *ngIf="filteredHistory.length === 0">
+      No sync history recorded yet. Click <strong>Sync Now</strong> to synchronize with MongoDB Atlas.
+    </div>
+  </div>
 
-      <div class="actions-group">
-        <button class="btn btn-primary" (click)="generateMockData()" style="flex-grow: 1;">
-          <app-icon name="calendar" [size]="14" color="white"></app-icon>
-          Load Mock Data
-        </button>
-        <button class="btn btn-danger" (click)="clearDatabase()" style="flex-grow: 1;">
-          <app-icon name="trash" [size]="14" color="white"></app-icon>
-          Wipe Local DB
-        </button>
+  <!-- Cloud Connection & System Utilities Drawer (Auto-visible if unauthenticated or toggled) -->
+  <div class="backup-card utilities-card" *ngIf="showUtilitiesDrawer || !cloudStatus.isAuthenticated">
+    <div class="utilities-grid">
+      <!-- Cloud Account & API -->
+      <div class="utility-col">
+        <h4>
+          <app-icon name="cloud" [size]="16" color="var(--primary)"></app-icon>
+          MongoDB Atlas Cloud Connection
+        </h4>
+        <div class="inline-field">
+          <input type="text" class="form-control" [(ngModel)]="apiUrlInput" placeholder="https://clintex.vercel.app">
+          <button type="button" class="btn btn-secondary" (click)="saveApiUrl()">Save URL</button>
+        </div>
+
+        <div *ngIf="!cloudStatus.isAuthenticated" class="cloud-login-fields">
+          <input type="email" class="form-control" [(ngModel)]="loginEmail" placeholder="Workspace email">
+          <input type="password" class="form-control" [(ngModel)]="loginPassword" placeholder="Password">
+          <button type="button" class="btn btn-primary" (click)="signInToCloud()" [disabled]="cloudAuthLoading">
+            <app-icon name="lock" [size]="14" color="white"></app-icon>
+            {{ cloudAuthLoading ? 'Connecting...' : 'Connect Cloud Account' }}
+          </button>
+        </div>
+
+        <div *ngIf="cloudStatus.isAuthenticated" class="cloud-connected-actions">
+          <span class="connected-user">Signed in as <strong>{{ cloudStatus.userEmail }}</strong></span>
+          <div class="util-btn-row">
+            <button type="button" class="btn btn-secondary" (click)="manualSync(true)" [disabled]="cloudStatus.state === 'syncing'">Full Re-Sync</button>
+            <button type="button" class="btn btn-secondary" (click)="signOutCloud()">Sign Out</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SQLite Path, App Updates & Data Tools -->
+      <div class="utility-col">
+        <h4>
+          <app-icon name="database" [size]="16" color="var(--primary)"></app-icon>
+          SQLite Storage & System Tools
+        </h4>
+        <div class="db-path-box">
+          <span>DB Path:</span>
+          <code>{{ dbPath }}</code>
+        </div>
+        <div class="util-btn-row">
+          <button type="button" class="btn btn-secondary" (click)="testConnection()">Re-test SQLite</button>
+          <button type="button" class="btn btn-secondary" (click)="checkForAppUpdates()" [disabled]="checkingUpdates">
+            {{ checkingUpdates ? 'Checking...' : 'Check Updates (v' + appVersion + ')' }}
+          </button>
+          <button type="button" class="btn btn-primary" (click)="generateMockData()">Load Mock Data</button>
+          <button type="button" class="btn btn-danger" (click)="clearDatabase()">Wipe Local DB</button>
+        </div>
       </div>
     </div>
   </div>

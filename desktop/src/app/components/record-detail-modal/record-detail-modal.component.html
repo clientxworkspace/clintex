@@ -1,0 +1,392 @@
+<div class="detail-backdrop" *ngIf="request" (click)="close()">
+  <div class="detail-modal-card" (click)="$event.stopPropagation()">
+    <!-- Branded Hero Header -->
+    <div class="detail-hero">
+      <!-- Subtle decorative transparent geometric SVG pattern -->
+      <svg class="hero-mesh-svg" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="heroLineGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.05" />
+          </linearGradient>
+        </defs>
+        <path d="M0,130 C120,60 220,170 360,90 C460,35 530,110 600,50" fill="none" stroke="url(#heroLineGrad)" stroke-width="2" />
+        <path d="M0,160 C150,110 280,190 430,115 C510,75 560,120 600,90" fill="none" stroke="url(#heroLineGrad)" stroke-width="1.5" />
+        <circle cx="520" cy="40" r="55" fill="rgba(59,130,246,0.12)" />
+        <circle cx="565" cy="110" r="32" fill="rgba(99,102,241,0.14)" />
+      </svg>
+
+      <div class="hero-top-row">
+        <div class="hero-type-pill">
+          <app-icon [name]="request.type === 'client' ? 'clients' : request.type === 'domain' ? 'domains' : request.type === 'invoice' ? 'invoices' : request.type === 'income' ? 'income' : 'user'" [size]="13" color="#93c5fd"></app-icon>
+          <span>{{ getRecordTypeLabel() }}</span>
+        </div>
+
+        <div class="hero-top-actions">
+          <span class="sync-pill" *ngIf="(request.record?.sync_status || profile?.client?.sync_status)"
+                [class.synced]="(request.record?.sync_status || profile?.client?.sync_status) === 'synced'">
+            <span class="sync-pill-dot"></span>
+            {{ (request.record?.sync_status || profile?.client?.sync_status) === 'synced' ? 'Atlas Synced' : 'Pending Upload' }}
+          </span>
+          <button class="hero-close-btn" (click)="close()" title="Close">
+            <app-icon name="x" [size]="18"></app-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-identity-row">
+        <div class="hero-avatar">
+          {{ getInitials(profile?.client?.name || request.record?.client_name || request.record?.name) }}
+        </div>
+        <div class="hero-identity-text">
+          <h2>{{ profile?.client?.name || request.record?.client_name || request.record?.name || 'Client Record' }}</h2>
+          <p class="hero-business">
+            <app-icon name="briefcase" [size]="13" color="rgba(226,232,240,0.75)"></app-icon>
+            <span>{{ profile?.client?.business_name || request.record?.client_business || 'Independent Client' }}</span>
+          </p>
+          <div class="hero-contact-chips" *ngIf="profile?.client as heroClient">
+            <button type="button" class="contact-chip" *ngIf="heroClient.phone" (click)="copyText(heroClient.phone, 'Phone')">
+              <app-icon name="phone" [size]="12"></app-icon>
+              <span>{{ heroClient.phone }}</span>
+              <app-icon [name]="copiedField === 'Phone' ? 'check' : 'copy'" [size]="11"></app-icon>
+            </button>
+            <button type="button" class="contact-chip" *ngIf="heroClient.email" (click)="copyText(heroClient.email, 'Email')">
+              <app-icon name="mail" [size]="12"></app-icon>
+              <span>{{ heroClient.email }}</span>
+              <app-icon [name]="copiedField === 'Email' ? 'check' : 'copy'" [size]="11"></app-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini KPI Strip -->
+      <div class="hero-kpi-strip" *ngIf="profile">
+        <div class="hero-kpi">
+          <span class="kpi-lbl">Total Paid</span>
+          <span class="kpi-val">{{ formatINR(profile.totalPaid) }}</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="kpi-lbl">Pending Dues</span>
+          <span class="kpi-val warn">{{ formatINR(profile.pendingInvoiceTotal) }}</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="kpi-lbl">Domains</span>
+          <span class="kpi-val">{{ profile.domains.length }}</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="kpi-lbl">Invoices</span>
+          <span class="kpi-val">{{ profile.invoices.length }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Inner Navigation Tabs -->
+    <div class="detail-tabs-bar">
+      <button type="button" class="detail-tab" [class.active]="activeSection === 'focused'" (click)="activeSection = 'focused'">
+        <app-icon name="sparkles" [size]="14"></app-icon>
+        <span>{{ request.type === 'client' ? 'Client Overview' : 'Selected Record' }}</span>
+      </button>
+      <button type="button" class="detail-tab" [class.active]="activeSection === 'domains'" (click)="activeSection = 'domains'">
+        <app-icon name="domains" [size]="14"></app-icon>
+        <span>Domains</span>
+        <span class="tab-badge">{{ profile?.domains?.length || 0 }}</span>
+      </button>
+      <button type="button" class="detail-tab" [class.active]="activeSection === 'invoices'" (click)="activeSection = 'invoices'">
+        <app-icon name="invoices" [size]="14"></app-icon>
+        <span>Invoices</span>
+        <span class="tab-badge">{{ profile?.invoices?.length || 0 }}</span>
+      </button>
+      <button type="button" class="detail-tab" [class.active]="activeSection === 'income'" (click)="activeSection = 'income'">
+        <app-icon name="income" [size]="14"></app-icon>
+        <span>Payments</span>
+        <span class="tab-badge">{{ profile?.income?.length || 0 }}</span>
+      </button>
+      <button type="button" class="detail-tab" [class.active]="activeSection === 'leads'" (click)="activeSection = 'leads'">
+        <app-icon name="user" [size]="14"></app-icon>
+        <span>Leads</span>
+        <span class="tab-badge">{{ profile?.leads?.length || 0 }}</span>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="detail-body">
+      <div class="detail-loading" *ngIf="loading">Loading complete client profile...</div>
+
+      <!-- TAB 1: FOCUSED RECORD & CLIENT DETAILS -->
+      <ng-container *ngIf="!loading && activeSection === 'focused'">
+        <!-- Domain Highlight -->
+        <div class="focus-panel" *ngIf="request.type === 'domain' && request.record">
+          <div class="focus-panel-header">
+            <div>
+              <span class="focus-eyebrow">DOMAIN RECORD</span>
+              <h3>{{ request.record.domain_name }}</h3>
+            </div>
+            <span class="status-badge" [ngClass]="{
+              'good': request.record.status === 'Active' || request.record.status === 'Renewed',
+              'bad': request.record.status === 'Expired'
+            }">{{ request.record.status }}</span>
+          </div>
+          <div class="detail-grid-2">
+            <div class="info-tile">
+              <span class="tile-label">Registration Date</span>
+              <span class="tile-value">{{ request.record.registration_date || '—' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Expiry Date</span>
+              <span class="tile-value">{{ request.record.expiry_date || '—' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Subtotal (Renewal)</span>
+              <span class="tile-value">{{ formatINR(request.record.renewal_price) }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">GST (18%)</span>
+              <span class="tile-value">{{ formatINR(request.record.tax) }}</span>
+            </div>
+            <div class="info-tile highlight">
+              <span class="tile-label">Total Renewal Amount</span>
+              <span class="tile-value primary">{{ formatINR(request.record.total_amount) }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Days Remaining</span>
+              <span class="tile-value" [class.text-danger]="request.record.days_remaining < 0">
+                {{ request.record.days_remaining !== undefined ? (request.record.days_remaining < 0 ? (request.record.days_remaining * -1) + ' days overdue' : request.record.days_remaining + ' days left') : '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Invoice Highlight -->
+        <div class="focus-panel" *ngIf="request.type === 'invoice' && request.record">
+          <div class="focus-panel-header">
+            <div>
+              <span class="focus-eyebrow">INVOICE RECORD</span>
+              <h3>{{ request.record.invoice_number }}</h3>
+            </div>
+            <div class="inline-status-control" *ngIf="request.onInvoiceStatusChange">
+              <select class="status-pill-select" [ngModel]="request.record.status" (ngModelChange)="triggerInvoiceStatusChange(request.record, $event)">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+                <option value="Overdue">Overdue</option>
+              </select>
+            </div>
+          </div>
+          <div class="detail-grid-3">
+            <div class="info-tile">
+              <span class="tile-label">Issue Date</span>
+              <span class="tile-value">{{ request.record.issue_date || '—' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Due Date</span>
+              <span class="tile-value">{{ request.record.due_date || '—' }}</span>
+            </div>
+            <div class="info-tile highlight">
+              <span class="tile-label">Grand Total (Inc GST)</span>
+              <span class="tile-value primary">{{ formatINR(request.record.total) }}</span>
+            </div>
+          </div>
+
+          <div class="mini-items-card" *ngIf="getInvoiceItems(request.record.items).length > 0">
+            <div class="mini-items-title">Line Items</div>
+            <div class="mini-item-row" *ngFor="let item of getInvoiceItems(request.record.items)">
+              <span class="item-desc">{{ item.description }}</span>
+              <span class="item-meta">{{ item.quantity }} × {{ formatINR(item.price) }}</span>
+              <span class="item-sum">{{ formatINR(item.quantity * item.price) }}</span>
+            </div>
+            <div class="mini-items-footer">
+              <span>Subtotal: {{ formatINR(request.record.subtotal) }}</span>
+              <span>GST: {{ formatINR(request.record.total - request.record.subtotal) }}</span>
+              <strong>Total: {{ formatINR(request.record.total) }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Income Highlight -->
+        <div class="focus-panel" *ngIf="request.type === 'income' && request.record">
+          <div class="focus-panel-header">
+            <div>
+              <span class="focus-eyebrow">PAYMENT RECEIPT</span>
+              <h3>{{ formatINR(request.record.amount) }}</h3>
+            </div>
+            <span class="status-badge good">{{ request.record.payment_method }}</span>
+          </div>
+          <div class="detail-grid-2">
+            <div class="info-tile">
+              <span class="tile-label">Payment Date</span>
+              <span class="tile-value">{{ request.record.payment_date || '—' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Payment Method</span>
+              <span class="tile-value">{{ request.record.payment_method || '—' }}</span>
+            </div>
+          </div>
+          <div class="info-tile" style="margin-top: 10px;">
+            <span class="tile-label">Description / Reference</span>
+            <span class="tile-value">{{ request.record.description || 'No description provided' }}</span>
+          </div>
+        </div>
+
+        <!-- Lead Highlight -->
+        <div class="focus-panel" *ngIf="request.type === 'lead' && request.record">
+          <div class="focus-panel-header">
+            <div>
+              <span class="focus-eyebrow">LEAD OPPORTUNITY</span>
+              <h3>{{ request.record.source || 'Direct' }} Lead</h3>
+            </div>
+            <span class="status-badge info">{{ request.record.status }}</span>
+          </div>
+          <div class="detail-grid-3">
+            <div class="info-tile">
+              <span class="tile-label">Priority</span>
+              <span class="tile-value">{{ request.record.priority || 'Medium' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Source</span>
+              <span class="tile-value">{{ request.record.source || 'Website' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Next Follow-Up</span>
+              <span class="tile-value">{{ request.record.next_follow_up ? (request.record.next_follow_up | date:'medium') : 'Not scheduled' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Client Profile Card (always visible in Overview) -->
+        <div class="client-profile-panel" *ngIf="profile?.client as c">
+          <div class="panel-subtitle">
+            <app-icon name="user" [size]="14" color="var(--primary)"></app-icon>
+            <span>Client Directory & Metadata</span>
+          </div>
+          <div class="detail-grid-2">
+            <div class="info-tile">
+              <span class="tile-label">Phone Number</span>
+              <span class="tile-value">{{ c.phone || 'Not provided' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Email Address</span>
+              <span class="tile-value">{{ c.email || 'Not provided' }}</span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Record UUID</span>
+              <span class="tile-value mono clickable" (click)="copyText(c.uuid, 'UUID')" title="Click to copy UUID">
+                {{ c.uuid || '—' }}
+              </span>
+            </div>
+            <div class="info-tile">
+              <span class="tile-label">Last Updated</span>
+              <span class="tile-value">{{ c.updated_at ? (c.updated_at | date:'medium') : '—' }}</span>
+            </div>
+          </div>
+          <div class="notes-box" *ngIf="c.notes">
+            <span class="tile-label">Client Notes</span>
+            <p>{{ c.notes }}</p>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- TAB 2: DOMAINS -->
+      <div class="related-list" *ngIf="!loading && activeSection === 'domains' && profile">
+        <div class="empty-related" *ngIf="profile.domains.length === 0">No domains registered for this client yet.</div>
+        <div class="related-item" *ngFor="let dom of profile.domains">
+          <div class="related-left">
+            <div class="related-icon blue"><app-icon name="domains" [size]="16"></app-icon></div>
+            <div>
+              <div class="related-title">{{ dom.domain_name }}</div>
+              <div class="related-sub">Expires: {{ dom.expiry_date || '—' }} • Reg: {{ dom.registration_date || '—' }}</div>
+            </div>
+          </div>
+          <div class="related-right">
+            <span class="related-amount">{{ formatINR(dom.total_amount) }}</span>
+            <span class="status-badge" [ngClass]="{'good': dom.status === 'Active' || dom.status === 'Renewed', 'bad': dom.status === 'Expired'}">{{ dom.status }}</span>
+            <button *ngIf="request.onRenewDomain" class="btn-mini-action" (click)="triggerRenewDomain(dom)">Renew +1y</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: INVOICES -->
+      <div class="related-list" *ngIf="!loading && activeSection === 'invoices' && profile">
+        <div class="empty-related" *ngIf="profile.invoices.length === 0">No invoices generated for this client yet.</div>
+        <div class="related-item" *ngFor="let inv of profile.invoices">
+          <div class="related-left">
+            <div class="related-icon indigo"><app-icon name="invoices" [size]="16"></app-icon></div>
+            <div>
+              <div class="related-title">{{ inv.invoice_number }}</div>
+              <div class="related-sub">Issued: {{ inv.issue_date }} • Due: {{ inv.due_date || '—' }}</div>
+            </div>
+          </div>
+          <div class="related-right">
+            <span class="related-amount">{{ formatINR(inv.total) }}</span>
+            <span class="status-badge" [ngClass]="{'good': inv.status === 'Paid', 'warn': inv.status === 'Pending', 'bad': inv.status === 'Overdue'}">{{ inv.status }}</span>
+            <button *ngIf="request.onDownloadInvoice" class="btn-mini-action" (click)="triggerDownloadInvoice(inv)" title="Download PDF">
+              <app-icon name="download" [size]="12"></app-icon> PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PAYMENTS / INCOME -->
+      <div class="related-list" *ngIf="!loading && activeSection === 'income' && profile">
+        <div class="empty-related" *ngIf="profile.income.length === 0">No payments logged for this client yet.</div>
+        <div class="related-item" *ngFor="let inc of profile.income">
+          <div class="related-left">
+            <div class="related-icon green"><app-icon name="income" [size]="16"></app-icon></div>
+            <div>
+              <div class="related-title">{{ formatINR(inc.amount) }}</div>
+              <div class="related-sub">{{ inc.payment_date }} • {{ inc.description || 'Payment received' }}</div>
+            </div>
+          </div>
+          <div class="related-right">
+            <span class="status-badge info">{{ inc.payment_method }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: LEADS -->
+      <div class="related-list" *ngIf="!loading && activeSection === 'leads' && profile">
+        <div class="empty-related" *ngIf="profile.leads.length === 0">No project leads linked to this client.</div>
+        <div class="related-item" *ngFor="let l of profile.leads">
+          <div class="related-left">
+            <div class="related-icon amber"><app-icon name="user" [size]="16"></app-icon></div>
+            <div>
+              <div class="related-title">{{ l.source || 'Direct' }} Opportunity</div>
+              <div class="related-sub">Follow-up: {{ l.next_follow_up ? (l.next_follow_up | date:'medium') : 'Not set' }}</div>
+            </div>
+          </div>
+          <div class="related-right">
+            <span class="status-badge info">{{ l.priority }}</span>
+            <span class="status-badge good">{{ l.status }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div class="detail-footer">
+      <div class="footer-left-actions">
+        <button *ngIf="request.onDelete" class="btn btn-danger-outline" (click)="triggerDelete()">
+          <app-icon name="trash" [size]="14"></app-icon>
+          <span>Delete</span>
+        </button>
+      </div>
+      <div class="footer-right-actions">
+        <button *ngIf="request.type === 'domain' && request.onRenewDomain" class="btn btn-success-soft" (click)="triggerRenewDomain(request.record)">
+          <app-icon name="refresh" [size]="14"></app-icon>
+          <span>Renew +1 Year</span>
+        </button>
+        <button *ngIf="request.type === 'invoice' && request.onPrintInvoice" class="btn btn-secondary" (click)="triggerPrintInvoice(request.record)">
+          <app-icon name="print" [size]="14"></app-icon>
+          <span>Print</span>
+        </button>
+        <button *ngIf="request.type === 'invoice' && request.onDownloadInvoice" class="btn btn-primary" (click)="triggerDownloadInvoice(request.record)">
+          <app-icon name="download" [size]="14" color="white"></app-icon>
+          <span>Download PDF</span>
+        </button>
+        <button *ngIf="request.onEdit" class="btn btn-primary" (click)="triggerEdit()">
+          <app-icon name="edit" [size]="14" color="white"></app-icon>
+          <span>Edit {{ request.type === 'client' ? 'Client' : 'Record' }}</span>
+        </button>
+        <button class="btn btn-secondary" (click)="close()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

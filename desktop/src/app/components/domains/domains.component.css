@@ -1,7 +1,7 @@
 .domains-container {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .table-header-actions {
@@ -14,149 +14,96 @@
 
 .filter-group-row {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
   flex-grow: 1;
-}
-
-.search-box-wrapper {
-  position: relative;
-  max-width: 320px;
-  width: 100%;
-}
-
-.search-icon-inside {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-dark-muted);
-  pointer-events: none;
-}
-
-.search-box-wrapper .form-control {
-  padding-left: 36px;
+  flex-wrap: wrap;
 }
 
 .select-filter {
-  max-width: 150px;
+  max-width: 160px;
 }
 
-/* Table styling customization */
+.table-hint {
+  font-size: 12.5px;
+  color: var(--text-dark-muted);
+}
+
+.empty-table-illustration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  text-align: center;
+  gap: 8px;
+}
+
+.empty-table-illustration h4 {
+  color: var(--text-dark);
+  font-size: 15px;
+  margin-top: 6px;
+}
+
+.empty-table-illustration p {
+  color: var(--text-dark-muted);
+  font-size: 13px;
+}
+
 .col-domain-name {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-dark);
   font-size: 14px;
 }
 
 .col-client-link {
-  font-size: 12px;
-  color: var(--text-dark-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.days-cell-wrapper {
-  display: flex;
-  flex-direction: column;
-}
-
-.days-val {
-  font-weight: 600;
   font-size: 13px;
+  color: var(--text-dark-secondary);
+  font-weight: 500;
 }
 
-.days-val.expired {
-  color: var(--danger);
-}
-
-.days-val.warning {
-  color: var(--warning);
-}
-
-.days-val.active {
-  color: var(--success);
-}
-
-.date-secondary {
-  font-size: 11px;
-  color: var(--text-dark-muted);
-}
-
-/* Custom action buttons styling */
-.actions-cell {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-
-.icon-btn {
-  background: none;
-  border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+.expiry-cell {
   display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.icon-btn-renew {
-  color: #10b981;
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
+.expiry-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
 }
 
-.icon-btn-renew:hover {
-  background-color: #10b981;
-  color: white;
-  border-color: #10b981;
-  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
-  transform: translateY(-2.5px);
+.days-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 
-.icon-btn-edit {
-  color: #3b82f6;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+.days-pill.expired {
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
-.icon-btn-edit:hover {
-  background-color: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
-  box-shadow: 0 4px 10px rgba(59, 130, 246, 0.25);
-  transform: translateY(-2.5px);
+.days-pill.warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
-.icon-btn-delete {
-  color: #ef4444;
-  background-color: #fef2f2;
-  border: 1px solid #fca5a5;
+.days-pill.active {
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
-.icon-btn-delete:hover {
-  background-color: #ef4444;
-  color: white;
-  border-color: #ef4444;
-  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.25);
-  transform: translateY(-2.5px);
+.status-total-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-/* Dark mode support override */
-body.dark-theme .icon-btn-renew {
-  background-color: rgba(16, 185, 129, 0.1);
-  border-color: rgba(16, 185, 129, 0.25);
+.amount-bold {
+  font-weight: 700;
+  color: var(--text-dark);
 }
-body.dark-theme .icon-btn-edit {
-  background-color: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.25);
-}
-body.dark-theme .icon-btn-delete {
-  background-color: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.25);
-}
-
