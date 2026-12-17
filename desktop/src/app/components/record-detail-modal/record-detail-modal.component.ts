@@ -158,4 +158,11 @@ export class RecordDetailModalComponent implements OnInit, OnDestroy {
       }
     }
   }
+
+  triggerConvertLead(lead: any): void {
+    if (!this.request?.onConvertLead) return;
+    const fn = this.request.onConvertLead;
+    this.close();
+    fn(lead);
+  }
 }

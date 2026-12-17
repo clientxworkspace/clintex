@@ -34,6 +34,7 @@ export interface RecordDetailRequest {
   onDownloadInvoice?: (invoice: any) => void;
   onPrintInvoice?: (invoice: any) => void;
   onInvoiceStatusChange?: (invoice: any, status: string) => Promise<void> | void;
+  onConvertLead?: (lead: any) => void;
 }
 
 @Injectable({

@@ -369,6 +369,10 @@
         </button>
       </div>
       <div class="footer-right-actions">
+        <button *ngIf="request.type === 'lead' && request.onConvertLead" class="btn btn-success-soft" (click)="triggerConvertLead(request.record)">
+          <app-icon name="check-circle" [size]="14"></app-icon>
+          <span>Convert to Client</span>
+        </button>
         <button *ngIf="request.type === 'domain' && request.onRenewDomain" class="btn btn-success-soft" (click)="triggerRenewDomain(request.record)">
           <app-icon name="refresh" [size]="14"></app-icon>
           <span>Renew +1 Year</span>

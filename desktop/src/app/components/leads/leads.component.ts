@@ -24,7 +24,7 @@ export class LeadsComponent implements OnInit, OnChanges {
   totalLeads = 0;
   newLeads = 0;
   inProgressLeads = 0;
-  convertedLeads = 0;
+  proposalLeads = 0;
   lostLeads = 0;
 
   // View States
@@ -123,8 +123,33 @@ export class LeadsComponent implements OnInit, OnChanges {
       recordId: lead.id,
       record: lead,
       onEdit: (_type, rec) => this.openEditModal(rec),
-      onDelete: (_type, rec) => this.deleteLead(rec.id, rec.name)
+      onDelete: (_type, rec) => this.deleteLead(rec.id, rec.name),
+      onConvertLead: (rec) => this.convertLeadToClient(rec)
     });
+  }
+
+  async convertLeadToClient(lead: Lead) {
+    const ok = await this.ui.confirm({
+      title: `Move "${lead.name || 'Lead'}" to Clients?`,
+      message: 'This lead will be confirmed as a Client and moved from the Leads tab into the Clients tab.',
+      confirmText: 'Confirm as Client',
+      tone: 'primary'
+    });
+    if (!ok) return;
+
+    try {
+      await this.db.updateLead({
+        ...lead,
+        status: 'Converted'
+      });
+      await this.db.confirmClient(lead.client_id);
+      this.ui.toast(`"${lead.name || 'Lead'}" moved to Clients tab.`, 'success');
+      await this.loadClients();
+      await this.loadLeads();
+    } catch (e) {
+      console.error('Error converting lead to client:', e);
+      this.ui.toast('Failed to move lead to Clients.', 'error');
+    }
   }
 
   calculateStats() {
@@ -133,7 +158,7 @@ export class LeadsComponent implements OnInit, OnChanges {
     this.inProgressLeads = this.leads.filter(
       (l) => l.status === 'In Progress' || l.status === 'Contacted' || l.status === 'Follow Up'
     ).length;
-    this.convertedLeads = this.leads.filter((l) => l.status === 'Converted').length;
+    this.proposalLeads = this.leads.filter((l) => l.status === 'Proposal Sent').length;
     this.lostLeads = this.leads.filter((l) => l.status === 'Lost').length;
   }
 
@@ -271,6 +296,8 @@ export class LeadsComponent implements OnInit, OnChanges {
     }
 
     try {
+      const isPromotedStatus = this.leadFields.status === 'Converted' || this.leadFields.status === 'Completed';
+
       if (this.isEditMode && this.activeLeadId !== undefined && this.selectedClientId !== undefined) {
         await this.db.updateClient({
           id: this.selectedClientId,
@@ -288,17 +315,23 @@ export class LeadsComponent implements OnInit, OnChanges {
           priority: this.leadFields.priority,
           next_follow_up: this.leadFields.next_follow_up
         });
-        this.ui.toast('Lead updated successfully.', 'success');
+        this.ui.toast(
+          isPromotedStatus ? `"${this.clientFields.name}" moved to Clients tab.` : 'Lead updated successfully.',
+          'success'
+        );
       } else {
         let clientId = this.selectedClientId;
         if (!clientId) {
-          clientId = await this.db.addClient({
-            name: this.clientFields.name,
-            business_name: this.clientFields.business_name,
-            phone: this.clientFields.phone,
-            email: this.clientFields.email,
-            notes: this.clientFields.notes
-          });
+          clientId = await this.db.addClient(
+            {
+              name: this.clientFields.name,
+              business_name: this.clientFields.business_name,
+              phone: this.clientFields.phone,
+              email: this.clientFields.email,
+              notes: this.clientFields.notes
+            },
+            isPromotedStatus
+          );
         } else {
           await this.db.updateClient({
             id: clientId,
@@ -317,7 +350,10 @@ export class LeadsComponent implements OnInit, OnChanges {
           priority: this.leadFields.priority,
           next_follow_up: this.leadFields.next_follow_up
         });
-        this.ui.toast('Lead created successfully.', 'success');
+        this.ui.toast(
+          isPromotedStatus ? `"${this.clientFields.name}" added directly to Clients.` : 'Lead created successfully.',
+          'success'
+        );
       }
 
       this.closeModal();

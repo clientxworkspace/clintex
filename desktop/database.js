@@ -95,6 +95,31 @@ async function ensureSyncSchema() {
       [now, now]
     );
   }
+
+  // Separate unconfirmed leads from confirmed clients
+  const clientCols = await dbAllRaw('PRAGMA table_info(clients)');
+  const hasIsConfirmed = (clientCols || []).some((c) => c.name === 'is_confirmed');
+  if (!hasIsConfirmed) {
+    await dbRunRaw('ALTER TABLE clients ADD COLUMN is_confirmed INTEGER DEFAULT 1');
+    await dbRunRaw(`
+      UPDATE clients SET is_confirmed = 0
+      WHERE EXISTS (
+        SELECT 1 FROM leads l
+        WHERE l.client_id = clients.id
+          AND COALESCE(l.is_deleted, 0) = 0
+          AND COALESCE(l.status, 'New') NOT IN ('Converted', 'Completed')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM leads l2
+        WHERE l2.client_id = clients.id
+          AND COALESCE(l2.is_deleted, 0) = 0
+          AND l2.status IN ('Converted', 'Completed')
+      )
+      AND NOT EXISTS (SELECT 1 FROM domains d WHERE d.client_id = clients.id AND COALESCE(d.is_deleted, 0) = 0)
+      AND NOT EXISTS (SELECT 1 FROM invoices inv WHERE inv.client_id = clients.id AND COALESCE(inv.is_deleted, 0) = 0)
+      AND NOT EXISTS (SELECT 1 FROM income inc WHERE inc.client_id = clients.id AND COALESCE(inc.is_deleted, 0) = 0)
+    `);
+  }
 }
 
 function initDatabase(userDataPath) {
@@ -129,6 +154,7 @@ function initDatabase(userDataPath) {
                 phone TEXT,
                 email TEXT,
                 notes TEXT,
+                is_confirmed INTEGER DEFAULT 1,
                 created_at TEXT,
                 updated_at TEXT,
                 is_deleted INTEGER DEFAULT 0,

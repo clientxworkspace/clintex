@@ -231,7 +231,7 @@ export class ClientsComponent implements OnInit, OnChanges {
         }
         this.ui.toast('Client updated successfully.', 'success');
       } else {
-        const clientId = await this.db.addClient(this.currentClient as Omit<Client, 'id'>);
+        const clientId = await this.db.addClient(this.currentClient as Omit<Client, 'id'>, true);
         if (this.createAssociatedLead) {
           await this.db.addLead({
             client_id: clientId,

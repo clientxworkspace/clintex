@@ -17,6 +17,7 @@ export interface Client extends SyncMetadata {
   phone: string;
   email: string;
   notes: string;
+  is_confirmed?: number;
 }
 
 export interface Domain extends SyncMetadata {
@@ -204,18 +205,44 @@ export class DatabaseService {
 
   // --- CLIENT MANAGEMENT ---
   async getClients(): Promise<Client[]> {
-    return await this.all('SELECT * FROM clients WHERE COALESCE(is_deleted, 0) = 0 ORDER BY name ASC');
+    return await this.all(`
+      SELECT * FROM clients c
+      WHERE COALESCE(c.is_deleted, 0) = 0
+        AND (
+          COALESCE(c.is_confirmed, 1) = 1
+          OR EXISTS (
+            SELECT 1 FROM leads l
+            WHERE l.client_id = c.id
+              AND COALESCE(l.is_deleted, 0) = 0
+              AND l.status IN ('Converted', 'Completed')
+          )
+          OR EXISTS (SELECT 1 FROM domains d WHERE d.client_id = c.id AND COALESCE(d.is_deleted, 0) = 0)
+          OR EXISTS (SELECT 1 FROM invoices inv WHERE inv.client_id = c.id AND COALESCE(inv.is_deleted, 0) = 0)
+          OR EXISTS (SELECT 1 FROM income inc WHERE inc.client_id = c.id AND COALESCE(inc.is_deleted, 0) = 0)
+        )
+      ORDER BY c.name ASC
+    `);
   }
 
-  async addClient(client: Omit<Client, 'id'>): Promise<number> {
+  async addClient(client: Omit<Client, 'id'>, isConfirmed = true): Promise<number> {
     const now = this.nowIso();
     const uuid = client.uuid || this.newUuid();
+    const confirmedFlag = client.is_confirmed !== undefined ? client.is_confirmed : isConfirmed ? 1 : 0;
     const res = await this.run(
-      'INSERT INTO clients (uuid, name, business_name, phone, email, notes, created_at, updated_at, is_deleted, sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
-      [uuid, client.name, client.business_name, client.phone, client.email, client.notes, now, now, 'pending']
+      'INSERT INTO clients (uuid, name, business_name, phone, email, notes, is_confirmed, created_at, updated_at, is_deleted, sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
+      [uuid, client.name, client.business_name, client.phone, client.email, client.notes, confirmedFlag, now, now, 'pending']
     );
     this.emitLocalChange();
     return res.id;
+  }
+
+  async confirmClient(clientId: number): Promise<void> {
+    const now = this.nowIso();
+    await this.run(
+      'UPDATE clients SET is_confirmed = 1, updated_at = ?, sync_status = ? WHERE id = ?',
+      [now, 'pending', clientId]
+    );
+    this.emitLocalChange();
   }
 
   async updateClient(client: Client): Promise<void> {
@@ -436,7 +463,9 @@ export class DatabaseService {
       SELECT l.*, c.name, c.business_name, c.phone, c.email, c.notes
       FROM leads l 
       INNER JOIN clients c ON l.client_id = c.id 
-      WHERE COALESCE(l.is_deleted, 0) = 0 AND COALESCE(c.is_deleted, 0) = 0
+      WHERE COALESCE(l.is_deleted, 0) = 0
+        AND COALESCE(c.is_deleted, 0) = 0
+        AND COALESCE(l.status, 'New') NOT IN ('Completed', 'Converted')
       ORDER BY c.name ASC
     `);
   }
@@ -448,6 +477,9 @@ export class DatabaseService {
       'INSERT INTO leads (uuid, client_id, source, status, priority, next_follow_up, created_at, updated_at, is_deleted, sync_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)',
       [uuid, lead.client_id, lead.source, lead.status, lead.priority, lead.next_follow_up, now, now, 'pending']
     );
+    if (lead.status === 'Converted' || lead.status === 'Completed') {
+      await this.confirmClient(lead.client_id);
+    }
     this.emitLocalChange();
     return res.id;
   }
@@ -457,6 +489,9 @@ export class DatabaseService {
       'UPDATE leads SET client_id = ?, source = ?, status = ?, priority = ?, next_follow_up = ?, updated_at = ?, sync_status = ? WHERE id = ?',
       [lead.client_id, lead.source, lead.status, lead.priority, lead.next_follow_up, this.nowIso(), 'pending', lead.id]
     );
+    if (lead.status === 'Converted' || lead.status === 'Completed') {
+      await this.confirmClient(lead.client_id);
+    }
     this.emitLocalChange();
   }
 
@@ -736,6 +771,25 @@ export class DatabaseService {
     }
 
     if (summary.inserted > 0 || summary.updated > 0) {
+      // Keep lead-only vs confirmed-client status accurate after cloud pull or backup restore
+      await this.run(`
+        UPDATE clients SET is_confirmed = 0
+        WHERE EXISTS (
+          SELECT 1 FROM leads l
+          WHERE l.client_id = clients.id
+            AND COALESCE(l.is_deleted, 0) = 0
+            AND COALESCE(l.status, 'New') NOT IN ('Converted', 'Completed')
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM leads l2
+          WHERE l2.client_id = clients.id
+            AND COALESCE(l2.is_deleted, 0) = 0
+            AND l2.status IN ('Converted', 'Completed')
+        )
+        AND NOT EXISTS (SELECT 1 FROM domains d WHERE d.client_id = clients.id AND COALESCE(d.is_deleted, 0) = 0)
+        AND NOT EXISTS (SELECT 1 FROM invoices inv WHERE inv.client_id = clients.id AND COALESCE(inv.is_deleted, 0) = 0)
+        AND NOT EXISTS (SELECT 1 FROM income inc WHERE inc.client_id = clients.id AND COALESCE(inc.is_deleted, 0) = 0)
+      `);
       this.dataRefreshed$.next();
     }
 
